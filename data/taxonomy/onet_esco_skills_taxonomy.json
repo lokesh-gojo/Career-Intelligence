@@ -1,0 +1,279 @@
+{
+  "skills": [
+    {
+      "skill_id": "SKILL_01",
+      "canonical_name": "Python",
+      "category": "Programming Language",
+      "aliases": ["python", "python3", "py", "python scripting"],
+      "prerequisites": [],
+      "difficulty": "Beginner",
+      "est_hours": 30,
+      "free_resources": [
+        {"title": "freeCodeCamp Python for Everybody", "url": "https://www.freecodecamp.org/news/python-for-everybody/", "provider": "freeCodeCamp"},
+        {"title": "Official Python Tutorial", "url": "https://docs.python.org/3/tutorial/", "provider": "Python.org"},
+        {"title": "CS50P: Harvard's Introduction to Programming with Python", "url": "https://cs50.harvard.edu/python/", "provider": "Harvard"}
+      ]
+    },
+    {
+      "skill_id": "SKILL_02",
+      "canonical_name": "SQL",
+      "category": "Database",
+      "aliases": ["sql", "mysql", "postgresql", "postgres", "t-sql", "plsql", "sqlite", "relational database"],
+      "prerequisites": [],
+      "difficulty": "Beginner",
+      "est_hours": 25,
+      "free_resources": [
+        {"title": "Kaggle Intro to SQL", "url": "https://www.kaggle.com/learn/intro-to-sql", "provider": "Kaggle Learn"},
+        {"title": "SQLBolt - Interactive SQL Lessons", "url": "https://sqlbolt.com/", "provider": "SQLBolt"},
+        {"title": "freeCodeCamp Relational Database Certification", "url": "https://www.freecodecamp.org/learn/relational-database/", "provider": "freeCodeCamp"}
+      ]
+    },
+    {
+      "skill_id": "SKILL_03",
+      "canonical_name": "Excel",
+      "category": "BI & Analytics",
+      "aliases": ["excel", "ms excel", "microsoft excel", "spreadsheets", "vlookup", "pivot tables", "advanced excel"],
+      "prerequisites": [],
+      "difficulty": "Beginner",
+      "est_hours": 15,
+      "free_resources": [
+        {"title": "Excel for Analysts - freeCodeCamp", "url": "https://www.freecodecamp.org/news/excel-for-data-analysts/", "provider": "freeCodeCamp"},
+        {"title": "Microsoft 365 Excel Video Training", "url": "https://support.microsoft.com/en-us/office/excel-video-training-9bc3834d-082b-45c6-8514-e009560a614e", "provider": "Microsoft"}
+      ]
+    },
+    {
+      "skill_id": "SKILL_04",
+      "canonical_name": "Power BI",
+      "category": "BI & Analytics",
+      "aliases": ["power bi", "powerbi", "power-bi", "dax", "power query", "microsoft power bi"],
+      "prerequisites": ["Excel"],
+      "difficulty": "Intermediate",
+      "est_hours": 30,
+      "free_resources": [
+        {"title": "Microsoft Learn: Get started with Power BI", "url": "https://learn.microsoft.com/en-us/training/paths/get-started-power-bi/", "provider": "Microsoft Learn"},
+        {"title": "Guy in a Cube - Power BI Masterclasses", "url": "https://guyinacube.com/", "provider": "YouTube / Guy in a Cube"}
+      ]
+    },
+    {
+      "skill_id": "SKILL_05",
+      "canonical_name": "Tableau",
+      "category": "BI & Analytics",
+      "aliases": ["tableau", "tableau desktop", "tableau server", "tableau prep"],
+      "prerequisites": ["Excel"],
+      "difficulty": "Intermediate",
+      "est_hours": 25,
+      "free_resources": [
+        {"title": "Tableau Free Training Videos", "url": "https://www.tableau.com/learn/training/2022-1", "provider": "Tableau Software"},
+        {"title": "freeCodeCamp Tableau Course for Beginners", "url": "https://www.freecodecamp.org/news/tableau-course-for-data-analysis/", "provider": "freeCodeCamp"}
+      ]
+    },
+    {
+      "skill_id": "SKILL_06",
+      "canonical_name": "Statistics",
+      "category": "Mathematics & Statistics",
+      "aliases": ["statistics", "statistical analysis", "probability", "inferential statistics", "hypothesis testing", "descriptive statistics"],
+      "prerequisites": [],
+      "difficulty": "Intermediate",
+      "est_hours": 35,
+      "free_resources": [
+        {"title": "Khan Academy Statistics and Probability", "url": "https://www.khanacademy.org/math/statistics-probability", "provider": "Khan Academy"},
+        {"title": "StatQuest with Josh Starmer", "url": "https://statquest.org/", "provider": "StatQuest"}
+      ]
+    },
+    {
+      "skill_id": "SKILL_07",
+      "canonical_name": "Pandas",
+      "category": "Frameworks & Libraries",
+      "aliases": ["pandas", "pandas dataframe", "numpy and pandas"],
+      "prerequisites": ["Python"],
+      "difficulty": "Intermediate",
+      "est_hours": 20,
+      "free_resources": [
+        {"title": "Kaggle Pandas Tutorial", "url": "https://www.kaggle.com/learn/pandas", "provider": "Kaggle Learn"},
+        {"title": "10 Minutes to Pandas - Official Docs", "url": "https://pandas.pydata.org/docs/user_guide/10min.html", "provider": "Pandas Devs"}
+      ]
+    },
+    {
+      "skill_id": "SKILL_08",
+      "canonical_name": "NumPy",
+      "category": "Frameworks & Libraries",
+      "aliases": ["numpy", "numerical python", "numpy arrays"],
+      "prerequisites": ["Python"],
+      "difficulty": "Beginner",
+      "est_hours": 15,
+      "free_resources": [
+        {"title": "NumPy Absolute Beginner Guide", "url": "https://numpy.org/doc/stable/user/absolute_beginners.html", "provider": "NumPy Org"}
+      ]
+    },
+    {
+      "skill_id": "SKILL_09",
+      "canonical_name": "Machine Learning",
+      "category": "AI & Data Science",
+      "aliases": ["machine learning", "ml", "scikit-learn", "supervised learning", "unsupervised learning", "regression", "classification"],
+      "prerequisites": ["Python", "Statistics"],
+      "difficulty": "Advanced",
+      "est_hours": 50,
+      "free_resources": [
+        {"title": "Kaggle Intro to Machine Learning", "url": "https://www.kaggle.com/learn/intro-to-machine-learning", "provider": "Kaggle Learn"},
+        {"title": "Coursera Machine Learning Specialization (Audit Free)", "url": "https://www.coursera.org/specializations/machine-learning-introduction", "provider": "DeepLearning.AI / Stanford"}
+      ]
+    },
+    {
+      "skill_id": "SKILL_10",
+      "canonical_name": "Deep Learning",
+      "category": "AI & Data Science",
+      "aliases": ["deep learning", "neural networks", "pytorch", "tensorflow", "keras", "cnn", "rnn", "transformers"],
+      "prerequisites": ["Machine Learning"],
+      "difficulty": "Advanced",
+      "est_hours": 60,
+      "free_resources": [
+        {"title": "Fast.ai Practical Deep Learning for Coders", "url": "https://course.fast.ai/", "provider": "fast.ai"},
+        {"title": "PyTorch Official Tutorials", "url": "https://pytorch.org/tutorials/", "provider": "PyTorch"}
+      ]
+    },
+    {
+      "skill_id": "SKILL_11",
+      "canonical_name": "R",
+      "category": "Programming Language",
+      "aliases": ["r programming", "r language", "rstudio", "tidyverse", "ggplot2"],
+      "prerequisites": ["Statistics"],
+      "difficulty": "Intermediate",
+      "est_hours": 25,
+      "free_resources": [
+        {"title": "R for Data Science (Online Free Book)", "url": "https://r4ds.hadley.nz/", "provider": "Hadley Wickham"}
+      ]
+    },
+    {
+      "skill_id": "SKILL_12",
+      "canonical_name": "Git",
+      "category": "Tools & Version Control",
+      "aliases": ["git", "github", "version control", "gitlab"],
+      "prerequisites": [],
+      "difficulty": "Beginner",
+      "est_hours": 10,
+      "free_resources": [
+        {"title": "Git - Pro Git Book (Free)", "url": "https://git-scm.com/book/en/v2", "provider": "Git-SCM"},
+        {"title": "freeCodeCamp Git and GitHub for Beginners", "url": "https://www.freecodecamp.org/news/git-and-github-for-beginners/", "provider": "freeCodeCamp"}
+      ]
+    },
+    {
+      "skill_id": "SKILL_13",
+      "canonical_name": "AWS",
+      "category": "Cloud & DevOps",
+      "aliases": ["aws", "amazon web services", "s3", "ec2", "redshift", "lambda", "cloud computing"],
+      "prerequisites": [],
+      "difficulty": "Intermediate",
+      "est_hours": 40,
+      "free_resources": [
+        {"title": "AWS Skill Builder Free Tier Courses", "url": "https://explore.skillbuilder.aws/", "provider": "Amazon Web Services"},
+        {"title": "freeCodeCamp AWS Certified Cloud Practitioner Course", "url": "https://www.freecodecamp.org/news/aws-certified-cloud-practitioner-study-guide/", "provider": "freeCodeCamp"}
+      ]
+    },
+    {
+      "skill_id": "SKILL_14",
+      "canonical_name": "Docker",
+      "category": "Cloud & DevOps",
+      "aliases": ["docker", "containerization", "dockerfile", "docker-compose", "containers"],
+      "prerequisites": ["Git"],
+      "difficulty": "Intermediate",
+      "est_hours": 20,
+      "free_resources": [
+        {"title": "Docker Curriculum", "url": "https://docker-curriculum.com/", "provider": "Open Source Community"},
+        {"title": "Docker Official Getting Started", "url": "https://docs.docker.com/get-started/", "provider": "Docker"}
+      ]
+    },
+    {
+      "skill_id": "SKILL_15",
+      "canonical_name": "FastAPI",
+      "category": "Frameworks & Libraries",
+      "aliases": ["fastapi", "rest api", "api development", "swagger"],
+      "prerequisites": ["Python"],
+      "difficulty": "Intermediate",
+      "est_hours": 20,
+      "free_resources": [
+        {"title": "FastAPI Official Interactive Tutorial", "url": "https://fastapi.tiangolo.com/tutorial/", "provider": "FastAPI"}
+      ]
+    },
+    {
+      "skill_id": "SKILL_16",
+      "canonical_name": "React",
+      "category": "Frontend & Web",
+      "aliases": ["react", "react.js", "reactjs", "frontend", "javascript", "typescript"],
+      "prerequisites": [],
+      "difficulty": "Intermediate",
+      "est_hours": 40,
+      "free_resources": [
+        {"title": "React Official Interactive Docs", "url": "https://react.dev/learn", "provider": "React Core Team"},
+        {"title": "freeCodeCamp Front End Development Libraries", "url": "https://www.freecodecamp.org/learn/front-end-development-libraries/", "provider": "freeCodeCamp"}
+      ]
+    },
+    {
+      "skill_id": "SKILL_17",
+      "canonical_name": "Big Data / Spark",
+      "category": "Data Engineering",
+      "aliases": ["apache spark", "pyspark", "spark", "hadoop", "big data", "databricks"],
+      "prerequisites": ["Python", "SQL"],
+      "difficulty": "Advanced",
+      "est_hours": 45,
+      "free_resources": [
+        {"title": "Apache Spark Official Quick Start", "url": "https://spark.apache.org/docs/latest/quick-start.html", "provider": "Apache Software Foundation"}
+      ]
+    },
+    {
+      "skill_id": "SKILL_18",
+      "canonical_name": "Data Warehousing",
+      "category": "Data Engineering",
+      "aliases": ["data warehousing", "data warehouse", "snowflake", "bigquery", "redshift", "etl pipelines", "data modeling"],
+      "prerequisites": ["SQL"],
+      "difficulty": "Intermediate",
+      "est_hours": 30,
+      "free_resources": [
+        {"title": "Data Engineering Zoomcamp (Free open course)", "url": "https://github.com/DataTalksClub/data-engineering-zoomcamp", "provider": "DataTalksClub"}
+      ]
+    }
+  ],
+  "role_benchmarks": {
+    "Data Analyst": {
+      "category": "Data & Analytics",
+      "core_skills": ["Python", "SQL", "Excel", "Power BI", "Statistics"],
+      "secondary_skills": ["Tableau", "Pandas", "Data Warehousing"],
+      "description": "Analyzes raw structured data to discover trends, produce business reports, and support data-driven decision making."
+    },
+    "Business Intelligence Analyst": {
+      "category": "Data & Analytics",
+      "core_skills": ["SQL", "Power BI", "Tableau", "Excel", "Data Warehousing"],
+      "secondary_skills": ["Python", "Statistics"],
+      "description": "Designs and develops enterprise dashboards, metric KPIs, and dimensional models for strategic business reporting."
+    },
+    "Data Scientist": {
+      "category": "Data & Analytics",
+      "core_skills": ["Python", "SQL", "Statistics", "Machine Learning", "Pandas"],
+      "secondary_skills": ["Deep Learning", "NumPy", "AWS", "Big Data / Spark"],
+      "description": "Applies statistical modeling, machine learning, and predictive analytics to solve complex business problems."
+    },
+    "Machine Learning Engineer": {
+      "category": "Data & Analytics",
+      "core_skills": ["Python", "Machine Learning", "Deep Learning", "Docker", "AWS"],
+      "secondary_skills": ["FastAPI", "SQL", "Git", "Big Data / Spark"],
+      "description": "Designs, trains, tests, and deploys scalable production machine learning and deep learning pipelines."
+    },
+    "Data Engineer": {
+      "category": "Data Engineering",
+      "core_skills": ["SQL", "Python", "Data Warehousing", "Big Data / Spark", "AWS"],
+      "secondary_skills": ["Docker", "Git", "FastAPI"],
+      "description": "Architects, builds, and maintains robust data pipelines, ETL infrastructure, and distributed databases."
+    },
+    "Backend Developer": {
+      "category": "Software Engineering",
+      "core_skills": ["Python", "SQL", "FastAPI", "Git", "Docker"],
+      "secondary_skills": ["AWS", "Data Warehousing"],
+      "description": "Develops server-side logic, database schemas, RESTful APIs, and cloud microservices."
+    },
+    "Full Stack Developer": {
+      "category": "Software Engineering",
+      "core_skills": ["Python", "React", "SQL", "Git", "FastAPI"],
+      "secondary_skills": ["Docker", "AWS"],
+      "description": "Builds both client-facing frontend applications and server-side backend systems and databases."
+    }
+  }
+}

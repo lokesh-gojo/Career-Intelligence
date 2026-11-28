@@ -1,0 +1,4 @@
+Priority,Target Role,Missing Skill,Category,Observed Market Demand (%),Difficulty,Estimated Learning Hours,Free Resource Title,Free Resource URL,Provider
+1,Backend Developer,Git,Tools & Version Control,0.1,Beginner,10,Git - Pro Git Book (Free),https://git-scm.com/book/en/v2,Git-SCM
+2,Backend Developer,FastAPI,Frameworks & Libraries,0.0,Intermediate,20,FastAPI Official Interactive Tutorial,https://fastapi.tiangolo.com/tutorial/,FastAPI
+3,Backend Developer,Docker,Cloud & DevOps,0.1,Intermediate,20,Docker Curriculum,https://docker-curriculum.com/,Open Source Community
