@@ -332,44 +332,58 @@ class NeonServiceManager:
     # 6. Unified Health Status
     # -------------------------------------------------------------
     def get_unified_status(self) -> Dict[str, Any]:
-        """Runs health probes on all 6 Neon services."""
+        """Runs health probes on all 6 Neon services concurrently."""
+        import concurrent.futures
         status = {}
-        # Postgres
-        try:
-            con = self.get_postgres_connection()
-            curr = con.run("SELECT current_database(), current_user;")
-            con.close()
-            status["postgres"] = {"status": "ONLINE", "database": curr[0][0], "user": curr[0][1]}
-        except Exception as e:
-            status["postgres"] = {"status": "ERROR", "error": str(e)}
 
-        # Object Storage
-        try:
-            files = self.list_files()
-            status["object_storage"] = {"status": "ONLINE", "bucket": self.bucket_name, "files_count": len(files)}
-        except Exception as e:
-            status["object_storage"] = {"status": "ERROR", "error": str(e)}
+        def check_postgres():
+            try:
+                con = self.get_postgres_connection()
+                curr = con.run("SELECT current_database(), current_user;")
+                con.close()
+                return "postgres", {"status": "ONLINE", "database": curr[0][0], "user": curr[0][1]}
+            except Exception as e:
+                return "postgres", {"status": "ERROR", "error": str(e)}
 
-        # Functions
-        try:
-            fn = self.invoke_hello_function()
-            status["functions"] = {"status": "ONLINE" if fn["status_code"] == 200 else "DEGRADED", **fn}
-        except Exception as e:
-            status["functions"] = {"status": "ERROR", "error": str(e)}
+        def check_storage():
+            try:
+                files = self.list_files()
+                return "object_storage", {"status": "ONLINE", "bucket": self.bucket_name, "files_count": len(files)}
+            except Exception as e:
+                return "object_storage", {"status": "ERROR", "error": str(e)}
 
-        # Auth
-        try:
-            auth = self.get_auth_status()
-            status["auth"] = {"status": "ONLINE" if auth["status_code"] == 200 else "DEGRADED", **auth}
-        except Exception as e:
-            status["auth"] = {"status": "ERROR", "error": str(e)}
+        def check_functions():
+            try:
+                fn = self.invoke_hello_function()
+                return "functions", {"status": "ONLINE" if fn["status_code"] == 200 else "DEGRADED", **fn}
+            except Exception as e:
+                return "functions", {"status": "ERROR", "error": str(e)}
 
-        # AI Gateway
-        try:
-            ai = self.list_ai_models()
-            status["ai_gateway"] = {"status": "ONLINE" if ai["status_code"] == 200 else "DEGRADED", **ai}
-        except Exception as e:
-            status["ai_gateway"] = {"status": "ERROR", "error": str(e)}
+        def check_auth():
+            try:
+                auth = self.get_auth_status()
+                return "auth", {"status": "ONLINE" if auth["status_code"] == 200 else "DEGRADED", **auth}
+            except Exception as e:
+                return "auth", {"status": "ERROR", "error": str(e)}
+
+        def check_ai():
+            try:
+                ai = self.list_ai_models()
+                return "ai_gateway", {"status": "ONLINE" if ai["status_code"] == 200 else "DEGRADED", **ai}
+            except Exception as e:
+                return "ai_gateway", {"status": "ERROR", "error": str(e)}
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=5) as executor:
+            futures = [
+                executor.submit(check_postgres),
+                executor.submit(check_storage),
+                executor.submit(check_functions),
+                executor.submit(check_auth),
+                executor.submit(check_ai)
+            ]
+            for f in concurrent.futures.as_completed(futures):
+                key, val = f.result()
+                status[key] = val
 
         # Realtime
         status["realtime"] = {

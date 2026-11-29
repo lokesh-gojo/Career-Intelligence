@@ -18,7 +18,9 @@ def verify_all_endpoints():
         ("/api/neon/ai/models", "Neon AI Gateway Model Catalog"),
         ("/api/neon/auth/jwks", "Neon Auth Managed Better Auth JWKS"),
         ("/api/kpis", "Macro Analytics KPIs"),
-        ("/api/filters", "Job Filters & Regional Hubs")
+        ("/api/filters", "Job Filters & Regional Hubs"),
+        ("/api/jobs/search?role=Data+Analyst&location=Bengaluru&page_size=3", "Job Search & Matching API"),
+        ("/api/market-trends?role=Data+Analyst&location=Bengaluru", "Market Demand & Skill Analytics API")
     ]
 
     all_passed = True
@@ -28,7 +30,7 @@ def verify_all_endpoints():
         url = f"{BASE_URL}{path}"
         t0 = time.time()
         try:
-            r = requests.get(url, timeout=15)
+            r = requests.get(url, timeout=30)
             elapsed_ms = round((time.time() - t0) * 1000, 2)
             passed = (r.status_code == 200)
             if not passed:
@@ -43,6 +45,25 @@ def verify_all_endpoints():
             all_passed = False
             print(f"[FAIL] {path:<28} | ERROR: {e}")
             results[path] = {"error": str(e)}
+
+    # Test POST /api/skill-gap
+    try:
+        t0 = time.time()
+        r = requests.post(
+            f"{BASE_URL}/api/skill-gap",
+            json={"target_role": "Data Analyst", "user_skills": ["Python", "SQL"], "mode": "core"},
+            timeout=30
+        )
+        elapsed_ms = round((time.time() - t0) * 1000, 2)
+        passed = (r.status_code == 200)
+        if not passed:
+            all_passed = False
+        print(f"[{'PASS' if passed else 'FAIL'}] {'/api/skill-gap':<28} | {r.status_code} OK | {elapsed_ms:>6.2f} ms | Career Recommendation & Roadmap API")
+        results["/api/skill-gap"] = {"status_code": r.status_code, "elapsed_ms": elapsed_ms, "data": r.json()}
+    except Exception as e:
+        all_passed = False
+        print(f"[FAIL] /api/skill-gap                | ERROR: {e}")
+        results["/api/skill-gap"] = {"error": str(e)}
 
     print("\n==================================================")
     print("Detailed Endpoint Outputs:")

@@ -48,4 +48,7 @@ Thumbs.db
 scratch/
 .neon
 node_modules/
+.env
 .env.local
+.env.*
+

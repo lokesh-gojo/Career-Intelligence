@@ -23,6 +23,8 @@ class CareerRecommendationEngine:
         self.db = db_manager or DatabaseManager()
         self.analytics = MarketAnalytics(self.db)
         self.taxonomy = self._load_taxonomy()
+        self._benchmark_cache: Dict[str, List[Dict[str, Any]]] = {}
+        self._learning_task_cache: Dict[str, Dict[str, Any]] = {}
 
     def _load_taxonomy(self) -> Dict:
         with open(TAXONOMY_PATH, "r", encoding="utf-8") as f:
@@ -31,8 +33,11 @@ class CareerRecommendationEngine:
     def get_role_benchmarks(self, role_name: str) -> List[Dict[str, Any]]:
         """
         Retrieves empirical skill demand for the role from the database,
-        augmented with taxonomy metadata.
+        augmented with taxonomy metadata. Cached in memory for low-latency queries.
         """
+        if role_name in self._benchmark_cache:
+            return self._benchmark_cache[role_name]
+
         demand_df = self.analytics.get_skill_demand(role=role_name, top_n=12)
         
         predefined = self.taxonomy.get("role_benchmarks", {}).get(role_name, {})
@@ -75,26 +80,33 @@ class CareerRecommendationEngine:
                 })
                 seen_skills.add(s_name)
 
+        self._benchmark_cache[role_name] = required_skills
         return required_skills
 
     def get_learning_task_details(self, skill_name: str) -> Dict[str, Any]:
         """Fetches practical exercise, prerequisites, and free resources from database."""
+        if skill_name in self._learning_task_cache:
+            return self._learning_task_cache[skill_name]
+
         query = "SELECT prerequisite_name, practical_exercise, free_resource_title, free_resource_url FROM skill_learning_tasks WHERE skill_name = ?"
         df = self.db.execute_query(query, (skill_name,))
         if not df.empty:
             row = df.iloc[0]
-            return {
+            res = {
                 "prerequisite": row["prerequisite_name"],
                 "practical_exercise": row["practical_exercise"],
                 "free_resource_title": row["free_resource_title"],
                 "free_resource_url": row["free_resource_url"]
             }
-        return {
-            "prerequisite": "Basic Fundamentals",
-            "practical_exercise": f"Build a practical hands-on mini-project demonstrating {skill_name} in a business portfolio context.",
-            "free_resource_title": f"Official {skill_name} Documentation & Tutorials",
-            "free_resource_url": "https://www.freecodecamp.org/"
-        }
+        else:
+            res = {
+                "prerequisite": "Basic Fundamentals",
+                "practical_exercise": f"Build a practical hands-on mini-project demonstrating {skill_name} in a business portfolio context.",
+                "free_resource_title": f"Official {skill_name} Documentation & Tutorials",
+                "free_resource_url": "https://www.freecodecamp.org/"
+            }
+        self._learning_task_cache[skill_name] = res
+        return res
 
     def evaluate_skill_gap(
         self,

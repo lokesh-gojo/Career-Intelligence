@@ -1,7 +1,16 @@
 import os
 import sqlite3
-import pandas as pd
+import urllib.parse
+import ssl
+import threading
 from typing import Optional, Dict, Any, List
+import pandas as pd
+from dotenv import load_dotenv
+
+# Load environment from project root
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+load_dotenv(os.path.join(PROJECT_ROOT, ".env.local"))
+load_dotenv(os.path.join(PROJECT_ROOT, ".env"))
 
 DB_PATH = os.path.join(os.path.dirname(__file__), "job_market.db")
 SCHEMA_PATH = os.path.join(os.path.dirname(__file__), "schema.sql")
@@ -102,42 +111,84 @@ DEFAULT_LEARNING_TASKS = [
 
 class DatabaseManager:
     """
-    Manages database connections, schema initialization, migrations,
-    and parameterized SQL operations.
-    Supports SQLite locally with zero configuration and enables WAL mode.
+    Unified database manager supporting:
+    1. Neon Lakebase Postgres (Primary when DATABASE_URL is configured)
+    2. SQLite WAL fallback (for standalone offline execution)
     """
     def __init__(self, db_path: str = DB_PATH):
         self.db_path = db_path
-        os.makedirs(os.path.dirname(self.db_path), exist_ok=True)
-        self.init_schema()
+        self.database_url = os.getenv("DATABASE_URL")
+        self.use_neon = bool(self.database_url)
+        self.engine_type = "Neon Lakebase Postgres" if self.use_neon else "SQLite"
+        self._neon_lock = threading.Lock()
+        self._neon_conn = None
+        
+        # Test connection or fallback
+        if self.use_neon:
+            try:
+                con = self._get_neon_connection()
+                con.run("SELECT 1;")
+                con.close()
+            except Exception as e:
+                print(f"[DatabaseManager] Neon connection warning: {e}. Falling back to SQLite.")
+                self.use_neon = False
+                self.engine_type = "SQLite"
+
+        if not self.use_neon:
+            os.makedirs(os.path.dirname(self.db_path), exist_ok=True)
+            self.init_sqlite_schema()
+
+    def _get_neon_connection(self):
+        import pg8000.native
+        url = self.database_url
+        p = urllib.parse.urlparse(url)
+        ssl_ctx = ssl.create_default_context()
+        return pg8000.native.Connection(
+            user=p.username,
+            password=p.password,
+            host=p.hostname,
+            port=p.port or 5432,
+            database=p.path.lstrip("/"),
+            ssl_context=ssl_ctx
+        )
+
+    def _get_active_neon_connection(self):
+        # Must be called while holding self._neon_lock
+        if self._neon_conn is None:
+            self._neon_conn = self._get_neon_connection()
+        return self._neon_conn
+
+    def _reset_neon_connection(self):
+        # Must be called while holding self._neon_lock
+        if self._neon_conn is not None:
+            try:
+                self._neon_conn.close()
+            except Exception:
+                pass
+            self._neon_conn = None
 
     def get_connection(self):
+        """Returns SQLite connection when operating in SQLite mode."""
         conn = sqlite3.connect(self.db_path)
         conn.row_factory = sqlite3.Row
-        # Enable high-performance WAL mode & foreign keys in SQLite
         conn.execute("PRAGMA foreign_keys = ON;")
         conn.execute("PRAGMA journal_mode = WAL;")
         conn.execute("PRAGMA synchronous = NORMAL;")
-        conn.execute("PRAGMA cache_size = -64000;") # 64MB cache
+        conn.execute("PRAGMA cache_size = -64000;")
         return conn
 
-    def init_schema(self):
-        """Initializes tables, ensures backwards-compatible schema migration, and seeds baseline tasks."""
+    def init_sqlite_schema(self):
+        """Initializes tables for SQLite fallback mode."""
         with open(SCHEMA_PATH, "r", encoding="utf-8") as f:
             ddl_script = f.read()
         
         with self.get_connection() as conn:
-            # 1. First ensure core tables and missing columns exist before index creation
             self._migrate_columns(conn)
-            # 2. Execute full DDL script for tables and indices
             conn.executescript(ddl_script)
-            # 3. Seed learning tasks
             self._seed_learning_tasks(conn)
             conn.commit()
 
     def _migrate_columns(self, conn: sqlite3.Connection):
-        """Adds missing columns dynamically to support schema evolution without data loss."""
-        # Check if job_postings table exists
         has_jobs = conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='job_postings'").fetchone()
         if has_jobs:
             existing_job_cols = {c[1] for c in conn.execute("PRAGMA table_info(job_postings)").fetchall()}
@@ -156,21 +207,7 @@ class DatabaseManager:
                 if col not in existing_job_cols:
                     conn.execute(f"ALTER TABLE job_postings ADD COLUMN {col} {col_type};")
 
-        # Check if job_skills table exists
-        has_js = conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='job_skills'").fetchone()
-        if has_js:
-            existing_js_cols = {c[1] for c in conn.execute("PRAGMA table_info(job_skills)").fetchall()}
-            needed_js_cols = {
-                "skill_type": "VARCHAR(20) DEFAULT 'Required'",
-                "original_phrase": "VARCHAR(100)"
-            }
-            for col, col_type in needed_js_cols.items():
-                if col not in existing_js_cols:
-                    conn.execute(f"ALTER TABLE job_skills ADD COLUMN {col} {col_type};")
-
     def _seed_learning_tasks(self, conn: sqlite3.Connection):
-        """Seeds practical learning tasks and exercises into skill_learning_tasks."""
-        # Ensure table exists
         conn.execute("""
         CREATE TABLE IF NOT EXISTS skill_learning_tasks (
             task_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -198,48 +235,123 @@ class DatabaseManager:
                 item["free_resource_url"]
             ))
 
+    def _adapt_query_for_postgres(self, query: str, params: tuple = ()) -> (str, dict):
+        """Converts ? placeholders to :p_0, :p_1 for pg8000 parameterized statements."""
+        if not params:
+            return query, {}
+        parts = query.split("?")
+        new_query = ""
+        param_dict = {}
+        for i, part in enumerate(parts[:-1]):
+            key = f"p_{i}"
+            new_query += part + f":{key}"
+            param_dict[key] = params[i]
+        new_query += parts[-1]
+        return new_query, param_dict
+
     def execute_query(self, query: str, params: tuple = ()) -> pd.DataFrame:
         """Executes a parameterized SQL query and returns results as a pandas DataFrame."""
-        with self.get_connection() as conn:
-            return pd.read_sql_query(query, conn, params=params)
+        if self.use_neon:
+            with self._neon_lock:
+                pg_query, pg_params = self._adapt_query_for_postgres(query, params)
+                try:
+                    con = self._get_active_neon_connection()
+                    rows = con.run(pg_query, **pg_params)
+                except Exception:
+                    # Retry once with fresh connection if connection dropped
+                    self._reset_neon_connection()
+                    con = self._get_active_neon_connection()
+                    rows = con.run(pg_query, **pg_params)
+                cols = [c["name"] for c in con.columns] if con.columns else []
+                return pd.DataFrame(rows, columns=cols)
+        else:
+            with self.get_connection() as conn:
+                return pd.read_sql_query(query, conn, params=params)
 
     def execute_non_query(self, query: str, params: tuple = ()) -> int:
         """Executes INSERT/UPDATE/DELETE query with parameters."""
-        with self.get_connection() as conn:
-            cursor = conn.cursor()
-            cursor.execute(query, params)
-            conn.commit()
-            return cursor.rowcount
+        if self.use_neon:
+            with self._neon_lock:
+                pg_query, pg_params = self._adapt_query_for_postgres(query, params)
+                try:
+                    con = self._get_active_neon_connection()
+                    con.run(pg_query, **pg_params)
+                except Exception:
+                    self._reset_neon_connection()
+                    con = self._get_active_neon_connection()
+                    con.run(pg_query, **pg_params)
+                return 1
+        else:
+            with self.get_connection() as conn:
+                cursor = conn.cursor()
+                cursor.execute(query, params)
+                conn.commit()
+                return cursor.rowcount
 
     def execute_many(self, query: str, params_list: List[tuple]) -> int:
         """Executes batch parameterized operations."""
-        with self.get_connection() as conn:
-            cursor = conn.cursor()
-            cursor.executemany(query, params_list)
-            conn.commit()
-            return cursor.rowcount
+        if self.use_neon:
+            with self._neon_lock:
+                con = self._get_active_neon_connection()
+                count = 0
+                for params in params_list:
+                    pg_query, pg_params = self._adapt_query_for_postgres(query, params)
+                    con.run(pg_query, **pg_params)
+                    count += 1
+                return count
+        else:
+            with self.get_connection() as conn:
+                cursor = conn.cursor()
+                cursor.executemany(query, params_list)
+                conn.commit()
+                return cursor.rowcount
 
     def get_kpis(self) -> Dict[str, Any]:
-        """Fetches high-level executive KPIs in one sub-millisecond query."""
-        with self.get_connection() as conn:
-            cur = conn.cursor()
-            total_jobs = cur.execute("SELECT COUNT(*) FROM job_postings WHERE status = 'active' OR status IS NULL").fetchone()[0]
-            total_companies = cur.execute("SELECT COUNT(*) FROM companies").fetchone()[0]
-            total_roles = cur.execute("SELECT COUNT(*) FROM roles").fetchone()[0]
-            total_skills = cur.execute("SELECT COUNT(*) FROM skills").fetchone()[0]
-            avg_salary = cur.execute(
-                "SELECT AVG(salary_avg_lpa) FROM job_postings WHERE salary_disclosed = 1 AND (status = 'active' OR status IS NULL)"
-            ).fetchone()[0] or 0.0
-            
-            return {
-                "total_jobs": total_jobs,
-                "total_companies": total_companies,
-                "total_roles": total_roles,
-                "total_skills": total_skills,
-                "avg_salary_lpa": round(avg_salary, 1)
-            }
+        """Fetches high-level executive KPIs in one query directly from the active engine."""
+        if self.use_neon:
+            con = self._get_neon_connection()
+            try:
+                sql = """
+                SELECT 
+                    (SELECT COUNT(*) FROM job_postings WHERE status = 'active' OR status IS NULL) as total_jobs,
+                    (SELECT COUNT(*) FROM companies) as total_companies,
+                    (SELECT COUNT(*) FROM roles) as total_roles,
+                    (SELECT COUNT(*) FROM skills) as total_skills,
+                    (SELECT AVG(salary_avg_lpa) FROM job_postings WHERE salary_disclosed = 1 AND (status = 'active' OR status IS NULL)) as avg_salary;
+                """
+                res = con.run(sql)[0]
+                return {
+                    "engine": self.engine_type,
+                    "total_jobs": res[0],
+                    "total_companies": res[1],
+                    "total_roles": res[2],
+                    "total_skills": res[3],
+                    "avg_salary_lpa": round(float(res[4] or 0.0), 1)
+                }
+            finally:
+                con.close()
+        else:
+            with self.get_connection() as conn:
+                cur = conn.cursor()
+                total_jobs = cur.execute("SELECT COUNT(*) FROM job_postings WHERE status = 'active' OR status IS NULL").fetchone()[0]
+                total_companies = cur.execute("SELECT COUNT(*) FROM companies").fetchone()[0]
+                total_roles = cur.execute("SELECT COUNT(*) FROM roles").fetchone()[0]
+                total_skills = cur.execute("SELECT COUNT(*) FROM skills").fetchone()[0]
+                avg_salary = cur.execute(
+                    "SELECT AVG(salary_avg_lpa) FROM job_postings WHERE salary_disclosed = 1 AND (status = 'active' OR status IS NULL)"
+                ).fetchone()[0] or 0.0
+                
+                return {
+                    "engine": self.engine_type,
+                    "total_jobs": total_jobs,
+                    "total_companies": total_companies,
+                    "total_roles": total_roles,
+                    "total_skills": total_skills,
+                    "avg_salary_lpa": round(avg_salary, 1)
+                }
 
 if __name__ == "__main__":
     db = DatabaseManager()
-    print("Database initialized & schema migrated successfully at:", DB_PATH)
-    print("Current KPIs:", db.get_kpis())
+    print("DatabaseManager Engine:", db.engine_type)
+    print("KPIs from Active Engine:")
+    print(db.get_kpis())

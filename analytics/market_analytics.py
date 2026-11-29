@@ -19,26 +19,38 @@ class MarketAnalytics:
     """
     def __init__(self, db_manager: DatabaseManager = None):
         self.db = db_manager or DatabaseManager()
+        self._cached_roles = None
+        self._cached_locations = None
+        self._cached_skills = None
+        self._cached_sources = None
 
     def get_role_list(self) -> List[str]:
         """Returns sorted list of all benchmark roles."""
-        df = self.db.execute_query("SELECT role_name FROM roles ORDER BY role_name")
-        return df["role_name"].tolist()
+        if self._cached_roles is None:
+            df = self.db.execute_query("SELECT role_name FROM roles ORDER BY role_name")
+            self._cached_roles = df["role_name"].tolist()
+        return self._cached_roles
 
     def get_location_list(self) -> List[str]:
         """Returns sorted list of distinct job locations."""
-        df = self.db.execute_query("SELECT DISTINCT location FROM job_postings WHERE location IS NOT NULL ORDER BY location")
-        return df["location"].tolist()
+        if self._cached_locations is None:
+            df = self.db.execute_query("SELECT DISTINCT location FROM job_postings WHERE location IS NOT NULL ORDER BY location")
+            self._cached_locations = df["location"].tolist()
+        return self._cached_locations
 
     def get_all_skills_list(self) -> List[str]:
         """Returns list of canonical skills."""
-        df = self.db.execute_query("SELECT canonical_name FROM skills ORDER BY canonical_name")
-        return df["canonical_name"].tolist()
+        if self._cached_skills is None:
+            df = self.db.execute_query("SELECT canonical_name FROM skills ORDER BY canonical_name")
+            self._cached_skills = df["canonical_name"].tolist()
+        return self._cached_skills
 
     def get_source_list(self) -> List[str]:
         """Returns distinct data source identifiers."""
-        df = self.db.execute_query("SELECT DISTINCT source FROM job_postings WHERE source IS NOT NULL ORDER BY source")
-        return df["source"].tolist()
+        if self._cached_sources is None:
+            df = self.db.execute_query("SELECT DISTINCT source FROM job_postings WHERE source IS NOT NULL ORDER BY source")
+            self._cached_sources = df["source"].tolist()
+        return self._cached_sources
 
     def get_filtered_kpis(self, role: Optional[str] = None, location: Optional[str] = None, source: Optional[str] = None) -> Dict[str, Any]:
         """Calculates dynamic KPIs based on active filters including data source."""
@@ -66,15 +78,15 @@ class MarketAnalytics:
 
         df = self.db.execute_query(query, tuple(params))
         row = df.iloc[0]
-        total_jobs = int(row["total_jobs"]) or 0
+        total_jobs = int(row["total_jobs"]) if pd.notna(row["total_jobs"]) else 0
         avg_sal = round(float(row["avg_salary_lpa"]), 1) if pd.notna(row["avg_salary_lpa"]) else 0.0
-        disc_count = int(row["disclosed_salary_count"]) or 0
+        disc_count = int(row["disclosed_salary_count"]) if pd.notna(row["disclosed_salary_count"]) else 0
         disc_rate = round((disc_count / total_jobs * 100), 1) if total_jobs > 0 else 0.0
 
         return {
             "total_jobs": total_jobs,
-            "total_companies": int(row["total_companies"]) or 0,
-            "total_roles": int(row["total_roles"]) or 0,
+            "total_companies": int(row["total_companies"]) if pd.notna(row["total_companies"]) else 0,
+            "total_roles": int(row["total_roles"]) if pd.notna(row["total_roles"]) else 0,
             "avg_salary_lpa": avg_sal,
             "disclosed_salary_count": disc_count,
             "salary_disclosure_rate_pct": disc_rate
