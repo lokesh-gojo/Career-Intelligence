@@ -1,0 +1,13 @@
+{
+  "name": "career-intelligence",
+  "version": "2.5.0",
+  "description": "Job Market and Skill Demand Intelligence System on Neon",
+  "scripts": {
+    "build": "neon config plan",
+    "test:neon": "python test_neon_services.py"
+  },
+  "dependencies": {
+    "@neon/config": "^1.14.8",
+    "@neon/env": "^2.1.11"
+  }
+}

@@ -46,3 +46,6 @@ Thumbs.db
 
 # Temporary scratch
 scratch/
+.neon
+node_modules/
+.env.local

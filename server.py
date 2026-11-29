@@ -25,6 +25,13 @@ from etl.realtime_fetcher import RealtimeJobFetcher
 from etl.loader import PipelineLoader
 from analytics.security_manager import SecurityMiddleware, sanitize_user_input, SecurityConfig
 
+# Neon Cloud Services Manager
+try:
+    from database.neon_manager import NeonServiceManager
+    neon_mgr = NeonServiceManager()
+except Exception as _e:
+    neon_mgr = None
+
 app = FastAPI(
     title="Job Market Intelligence & Startup Career System",
     description="Full-stack Web Platform for Real-Time Job Market Analytics, Diagnostic Skill Gap Assessment & Prescriptive Learning Roadmaps for Freshers.",
@@ -652,6 +659,55 @@ def get_audit_logs():
         {k: (None if pd.isna(v) else v) for k, v in row.items()}
         for row in raw_records
     ]
+
+# 13. Neon Cloud Primitives Integration Endpoints
+@app.get("/api/neon/status")
+def get_neon_status():
+    if not neon_mgr:
+        raise HTTPException(status_code=503, detail="Neon manager not initialized")
+    return neon_mgr.get_unified_status()
+
+@app.get("/api/neon/postgres/counts")
+def get_neon_postgres_counts():
+    if not neon_mgr:
+        raise HTTPException(status_code=503, detail="Neon manager not initialized")
+    try:
+        con = neon_mgr.get_postgres_connection()
+        counts = con.run("SELECT (SELECT COUNT(*) FROM roles), (SELECT COUNT(*) FROM companies), (SELECT COUNT(*) FROM skills), (SELECT COUNT(*) FROM job_postings);")
+        con.close()
+        return {
+            "status": "ONLINE",
+            "roles": counts[0][0],
+            "companies": counts[0][1],
+            "skills": counts[0][2],
+            "job_postings": counts[0][3]
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/api/neon/storage/files")
+def list_neon_storage_files():
+    if not neon_mgr:
+        raise HTTPException(status_code=503, detail="Neon manager not initialized")
+    return {"bucket": neon_mgr.bucket_name, "files": neon_mgr.list_files()}
+
+@app.get("/api/neon/function/hello")
+def call_neon_function():
+    if not neon_mgr:
+        raise HTTPException(status_code=503, detail="Neon manager not initialized")
+    return neon_mgr.invoke_hello_function()
+
+@app.get("/api/neon/ai/models")
+def get_neon_ai_models():
+    if not neon_mgr:
+        raise HTTPException(status_code=503, detail="Neon manager not initialized")
+    return neon_mgr.list_ai_models()
+
+@app.get("/api/neon/auth/jwks")
+def get_neon_auth_jwks():
+    if not neon_mgr:
+        raise HTTPException(status_code=503, detail="Neon manager not initialized")
+    return neon_mgr.get_auth_status()
 
 if __name__ == "__main__":
     import uvicorn
