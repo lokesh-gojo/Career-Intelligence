@@ -1,0 +1,24 @@
+# Core Web & API Framework
+fastapi>=0.110.0
+uvicorn[standard]>=0.28.0
+pydantic>=2.6.0
+starlette>=0.36.0
+
+# Data Science & Analytics Engine
+pandas>=2.2.0
+numpy>=1.26.0
+
+# Database & Neon Lakebase Postgres Driver
+pg8000>=1.30.0
+python-dotenv>=1.0.0
+
+# Cloud & Storage (Neon S3 Object Storage)
+boto3>=1.34.0
+requests>=2.31.0
+
+# Document & Report Generation
+reportlab>=4.1.0
+beautifulsoup4>=4.12.0
+
+# Testing & Verification
+pytest>=8.0.0
