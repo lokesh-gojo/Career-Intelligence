@@ -136,5 +136,14 @@ Open **[http://localhost:8000](http://localhost:8000)** in your browser.
 
 ---
 
+## 📄 Academic Project Reports & Submission Artifacts
+- **Official Final Year Project Report (PDF):** [`reports/Job_Market_Intelligence_Completion_Report.pdf`](reports/Job_Market_Intelligence_Completion_Report.pdf) (or [`reports/Final_Year_Project_Report_MT-PP-001.pdf`](reports/Final_Year_Project_Report_MT-PP-001.pdf))
+- **Word Document Version (DOCX):** [`reports/Job_Market_Intelligence_Completion_Report.docx`](reports/Job_Market_Intelligence_Completion_Report.docx)
+- **Full Academic Thesis (Markdown):** [`FINAL_YEAR_PROJECT_REPORT.md`](FINAL_YEAR_PROJECT_REPORT.md)
+- **Report Builders:** [`reports/build_pdf_report.py`](reports/build_pdf_report.py) and [`reports/build_docx_report.py`](reports/build_docx_report.py)
+
+---
+
 ## 📄 Academic Dissertation & Defense Guide
 See [`FINAL_YEAR_PROJECT_REPORT.md`](FINAL_YEAR_PROJECT_REPORT.md) for full academic thesis documentation, mathematical formulations, literature review, and viva voce oral defense questions.
+
