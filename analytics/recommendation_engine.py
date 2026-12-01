@@ -24,26 +24,17 @@ class CareerRecommendationEngine:
         self.analytics = MarketAnalytics(self.db)
         self.taxonomy = self._load_taxonomy()
         self._benchmark_cache: Dict[str, List[Dict[str, Any]]] = {}
+        self._all_benchmarks_warmed = False
         self._learning_task_cache: Dict[str, Dict[str, Any]] = {}
 
     def _load_taxonomy(self) -> Dict:
         with open(TAXONOMY_PATH, "r", encoding="utf-8") as f:
             return json.load(f)
 
-    def get_role_benchmarks(self, role_name: str) -> List[Dict[str, Any]]:
-        """
-        Retrieves empirical skill demand for the role from the database,
-        augmented with taxonomy metadata. Cached in memory for low-latency queries.
-        """
-        if role_name in self._benchmark_cache:
-            return self._benchmark_cache[role_name]
-
-        demand_df = self.analytics.get_skill_demand(role=role_name, top_n=12)
-        
+    def _build_role_benchmark_list(self, role_name: str, demand_rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         predefined = self.taxonomy.get("role_benchmarks", {}).get(role_name, {})
         core_predefined = set(predefined.get("core_skills", []))
         
-        # Ensure default core for target roles if not in predefined
         if not core_predefined:
             if role_name == "Data Analyst":
                 core_predefined = {"SQL", "Python", "Excel", "Power BI", "Statistics"}
@@ -55,7 +46,7 @@ class CareerRecommendationEngine:
         required_skills = []
         seen_skills = set()
         
-        for _, row in demand_df.iterrows():
+        for row in demand_rows[:12]:
             s_name = row["skill_name"]
             demand_pct = float(row["demand_pct"])
             if demand_pct >= 15.0 or s_name in core_predefined:
@@ -67,7 +58,6 @@ class CareerRecommendationEngine:
                 })
                 seen_skills.add(s_name)
 
-        # Include any core predefined not in top query
         skills_meta = {s["canonical_name"]: s for s in self.taxonomy.get("skills", [])}
         for s_name in core_predefined:
             if s_name not in seen_skills and s_name in skills_meta:
@@ -80,6 +70,55 @@ class CareerRecommendationEngine:
                 })
                 seen_skills.add(s_name)
 
+        return required_skills
+
+    def _warm_all_role_benchmarks(self):
+        if self._all_benchmarks_warmed:
+            return
+        totals_df = self.db.execute_query("""
+            SELECT r.role_name, COUNT(j.job_id) AS slice_total
+            FROM job_postings j
+            JOIN roles r ON j.role_id = r.role_id
+            WHERE (j.status = 'active' OR j.status IS NULL)
+            GROUP BY r.role_name
+        """)
+        totals_map = dict(zip(totals_df["role_name"], totals_df["slice_total"]))
+
+        skills_df = self.db.execute_query("""
+            SELECT r.role_name, s.canonical_name AS skill_name, s.category, COUNT(DISTINCT j.job_id) AS postings_count
+            FROM job_skills js
+            JOIN skills s ON js.skill_id = s.skill_id
+            JOIN job_postings j ON js.job_id = j.job_id
+            JOIN roles r ON j.role_id = r.role_id
+            WHERE (j.status = 'active' OR j.status IS NULL)
+            GROUP BY r.role_name, s.canonical_name, s.category
+            ORDER BY r.role_name, postings_count DESC
+        """)
+        grouped_rows: Dict[str, List[Dict[str, Any]]] = {}
+        for _, row in skills_df.iterrows():
+            r_name = row["role_name"]
+            denom = float(totals_map.get(r_name, 0) or 1)
+            grouped_rows.setdefault(r_name, []).append({
+                "skill_name": row["skill_name"],
+                "category": row["category"],
+                "demand_pct": round(float(row["postings_count"]) * 100.0 / denom, 1)
+            })
+
+        for r_name in self.analytics.get_role_list():
+            self._benchmark_cache[r_name] = self._build_role_benchmark_list(r_name, grouped_rows.get(r_name, []))
+        self._all_benchmarks_warmed = True
+
+    def get_role_benchmarks(self, role_name: str) -> List[Dict[str, Any]]:
+        """
+        Retrieves empirical skill demand for the role from the database,
+        augmented with taxonomy metadata. Cached in memory for low-latency queries.
+        """
+        if role_name in self._benchmark_cache:
+            return self._benchmark_cache[role_name]
+
+        demand_df = self.analytics.get_skill_demand(role=role_name, top_n=12)
+        demand_rows = demand_df.to_dict(orient="records") if not demand_df.empty else []
+        required_skills = self._build_role_benchmark_list(role_name, demand_rows)
         self._benchmark_cache[role_name] = required_skills
         return required_skills
 
@@ -220,6 +259,7 @@ class CareerRecommendationEngine:
         Compares user's skillset across all benchmark roles to highlight
         alternative career paths and transferable competencies.
         """
+        self._warm_all_role_benchmarks()
         all_roles = self.analytics.get_role_list()
         user_skills_set = set(user_skills)
         cross_comparison = []
