@@ -107,7 +107,17 @@ class EmployerJobSubmission(BaseModel):
     preferred_skills: Optional[str] = "Python, DAX"
     job_description: Optional[str] = None
 
-# 1. Root Webpage
+# 1. Root Webpage & Health Endpoint for Render
+@app.get("/health")
+@app.get("/api/health")
+def health_check():
+    return {
+        "status": "ok",
+        "service": "Meylo Career Intelligence",
+        "database_engine": db.engine_type,
+        "neon_connected": db.use_neon
+    }
+
 @app.get("/", response_class=Response)
 def serve_index():
     index_path = os.path.join(PROJECT_ROOT, "web", "index.html")
@@ -349,16 +359,14 @@ def save_student_job(req: ApplicationSaveRequest):
     clean_student = sanitize_user_input(req.student_id, max_length=80) or "student_default"
     clean_stage = sanitize_user_input(req.stage, max_length=50) or "Saved"
     
-    with db.get_connection() as conn:
-        conn.execute("""
+    db.execute_non_query("""
         INSERT INTO student_applications (student_id, job_id, stage, notes, updated_at)
         VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)
         ON CONFLICT(student_id, job_id) DO UPDATE SET
             stage = excluded.stage,
             notes = COALESCE(excluded.notes, student_applications.notes),
             updated_at = CURRENT_TIMESTAMP
-        """, (clean_student, clean_job_id, clean_stage, req.notes))
-        conn.commit()
+    """, (clean_student, clean_job_id, clean_stage, req.notes))
 
     return {"status": "SUCCESS", "message": f"Job {clean_job_id} saved under stage '{clean_stage}'"}
 
@@ -370,8 +378,7 @@ def update_application_stage(req: ApplicationStageUpdateRequest):
     
     applied_date = datetime.now().strftime("%Y-%m-%d") if clean_stage == "Applied" else None
     
-    with db.get_connection() as conn:
-        conn.execute("""
+    db.execute_non_query("""
         INSERT INTO student_applications (student_id, job_id, stage, applied_date, notes, updated_at)
         VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
         ON CONFLICT(student_id, job_id) DO UPDATE SET
@@ -379,8 +386,7 @@ def update_application_stage(req: ApplicationStageUpdateRequest):
             applied_date = COALESCE(excluded.applied_date, student_applications.applied_date),
             notes = COALESCE(excluded.notes, student_applications.notes),
             updated_at = CURRENT_TIMESTAMP
-        """, (clean_student, clean_job_id, clean_stage, applied_date, req.notes))
-        conn.commit()
+    """, (clean_student, clean_job_id, clean_stage, applied_date, req.notes))
 
     return {"status": "SUCCESS", "stage": clean_stage, "message": f"Application status updated to '{clean_stage}'"}
 
@@ -421,9 +427,7 @@ def get_student_applications(student_id: str = "student_default"):
 def track_apply_click(req: ApplicationClickRequest):
     clean_job_id = sanitize_user_input(req.job_id, max_length=50)
     clean_ref = sanitize_user_input(req.referrer, max_length=150)
-    with db.get_connection() as conn:
-        conn.execute("INSERT INTO application_clicks (job_id, referrer) VALUES (?, ?)", (clean_job_id, clean_ref))
-        conn.commit()
+    db.execute_non_query("INSERT INTO application_clicks (job_id, referrer) VALUES (?, ?)", (clean_job_id, clean_ref))
     return {"status": "SUCCESS", "event": "apply_clicked", "job_id": clean_job_id}
 
 # 7. Recruiter Startup Submission & Admin Review APIs
@@ -436,63 +440,93 @@ def submit_employer_job(sub: EmployerJobSubmission):
     clean_city = sanitize_user_input(sub.city, max_length=80)
     clean_url = sanitize_user_input(sub.application_url, max_length=500)
     
-    with db.get_connection() as conn:
-        cur = conn.cursor()
-        cur.execute("""
+    db.execute_non_query("""
         INSERT INTO employer_submissions (
             company_name, website, contact_email, job_title, role_category,
             city, work_mode, experience_tier, eligibility_degree, graduation_year,
             deadline, application_url, salary_lpa, required_skills, preferred_skills,
             job_description, status
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Approved')
-        """, (
-            clean_company, sub.website, sub.contact_email, clean_title, clean_role,
-            clean_city, sub.work_mode, sub.experience_tier, sub.eligibility_degree, sub.graduation_year,
-            sub.deadline, clean_url, sub.salary_lpa, sub.required_skills, sub.preferred_skills,
-            sub.job_description
-        ))
-        sub_id = cur.lastrowid
-        
-        # Auto-publish verified direct submissions into active job pool
-        cur.execute("INSERT OR IGNORE INTO companies (name, industry) VALUES (?, 'Startup Tech / Software')", (clean_company,))
-        comp_id = cur.execute("SELECT company_id FROM companies WHERE name = ?", (clean_company,)).fetchone()[0]
-        
-        r_row = cur.execute("SELECT role_id FROM roles WHERE role_name = ?", (clean_role,)).fetchone()
-        role_id = r_row[0] if r_row else 1
-        
-        new_job_id = f"SUB_{sub_id}_{clean_city[:3].upper()}"
-        cur.execute("""
-        INSERT OR REPLACE INTO job_postings (
+    """, (
+        clean_company, sub.website, sub.contact_email, clean_title, clean_role,
+        clean_city, sub.work_mode, sub.experience_tier, sub.eligibility_degree, sub.graduation_year,
+        sub.deadline, clean_url, sub.salary_lpa, sub.required_skills, sub.preferred_skills,
+        sub.job_description
+    ))
+    sub_df = db.execute_query("SELECT MAX(submission_id) AS id FROM employer_submissions")
+    sub_id = int(sub_df.iloc[0]["id"] or 1)
+
+    # Auto-publish verified direct submissions into active job pool (Neon Postgres & SQLite compatible)
+    db.execute_non_query(
+        "INSERT INTO companies (name, industry) VALUES (?, 'Startup Tech / Software') ON CONFLICT (name) DO NOTHING",
+        (clean_company,)
+    )
+    comp_df = db.execute_query("SELECT company_id FROM companies WHERE name = ?", (clean_company,))
+    comp_id = int(comp_df.iloc[0]["company_id"])
+
+    role_df = db.execute_query("SELECT role_id FROM roles WHERE role_name = ?", (clean_role,))
+    role_id = int(role_df.iloc[0]["role_id"]) if not role_df.empty else 1
+
+    new_job_id = f"SUB_{sub_id}_{clean_city[:3].upper()}"
+    today_str = datetime.now().strftime("%Y-%m-%d")
+    db.execute_non_query("""
+        INSERT INTO job_postings (
             job_id, job_title, role_id, company_id, location,
             experience_min, experience_max, salary_min_lpa, salary_max_lpa, salary_avg_lpa,
             salary_disclosed, job_description, posted_date, last_checked_date,
             status, application_url, work_mode, experience_tier,
             eligibility_degree, graduation_year, deadline, source_posting_id, source
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """, (
-            new_job_id, clean_title, role_id, comp_id, clean_city,
-            0, 1, sub.salary_lpa, sub.salary_lpa, sub.salary_lpa,
-            1 if sub.salary_lpa else 0, sub.job_description or f"Direct startup opening at {clean_company}.",
-            datetime.now().strftime("%Y-%m-%d"), datetime.now().strftime("%Y-%m-%d"),
-            "active", clean_url, sub.work_mode, sub.experience_tier,
-            sub.eligibility_degree, sub.graduation_year, sub.deadline, new_job_id, "Direct Startup Submission"
-        ))
-        
-        req_list = [s.strip() for s in sub.required_skills.split(",") if s.strip()]
-        pref_list = [s.strip() for s in (sub.preferred_skills or "").split(",") if s.strip()]
-        
-        skill_map = dict(cur.execute("SELECT canonical_name, skill_id FROM skills").fetchall())
-        for r_skill in req_list:
-            s_id = skill_map.get(r_skill)
-            if s_id:
-                cur.execute("INSERT OR REPLACE INTO job_skills (job_id, skill_id, skill_type, original_phrase) VALUES (?, ?, 'Required', ?)",
-                            (new_job_id, s_id, r_skill))
-        for p_skill in pref_list:
-            s_id = skill_map.get(p_skill)
-            if s_id:
-                cur.execute("INSERT OR REPLACE INTO job_skills (job_id, skill_id, skill_type, original_phrase) VALUES (?, ?, 'Preferred', ?)",
-                            (new_job_id, s_id, p_skill))
-        conn.commit()
+        ON CONFLICT (job_id) DO UPDATE SET
+            job_title = excluded.job_title,
+            role_id = excluded.role_id,
+            company_id = excluded.company_id,
+            location = excluded.location,
+            salary_min_lpa = excluded.salary_min_lpa,
+            salary_max_lpa = excluded.salary_max_lpa,
+            salary_avg_lpa = excluded.salary_avg_lpa,
+            job_description = excluded.job_description,
+            last_checked_date = excluded.last_checked_date,
+            status = excluded.status,
+            application_url = excluded.application_url
+    """, (
+        new_job_id, clean_title, role_id, comp_id, clean_city,
+        0, 1, sub.salary_lpa, sub.salary_lpa, sub.salary_lpa,
+        1 if sub.salary_lpa else 0, sub.job_description or f"Direct startup opening at {clean_company}.",
+        today_str, today_str,
+        "active", clean_url, sub.work_mode, sub.experience_tier,
+        sub.eligibility_degree, sub.graduation_year, sub.deadline, new_job_id, "Direct Startup Submission"
+    ))
+
+    req_list = [s.strip() for s in sub.required_skills.split(",") if s.strip()]
+    pref_list = [s.strip() for s in (sub.preferred_skills or "").split(",") if s.strip()]
+
+    skills_df = db.execute_query("SELECT canonical_name, skill_id FROM skills")
+    skill_map = dict(zip(skills_df["canonical_name"], skills_df["skill_id"]))
+    for r_skill in req_list:
+        s_id = skill_map.get(r_skill)
+        if s_id:
+            db.execute_non_query("""
+                INSERT INTO job_skills (job_id, skill_id, skill_type, original_phrase)
+                VALUES (?, ?, 'Required', ?)
+                ON CONFLICT (job_id, skill_id) DO UPDATE SET
+                    skill_type = 'Required',
+                    original_phrase = excluded.original_phrase
+            """, (new_job_id, s_id, r_skill))
+    for p_skill in pref_list:
+        s_id = skill_map.get(p_skill)
+        if s_id:
+            db.execute_non_query("""
+                INSERT INTO job_skills (job_id, skill_id, skill_type, original_phrase)
+                VALUES (?, ?, 'Preferred', ?)
+                ON CONFLICT (job_id, skill_id) DO UPDATE SET
+                    skill_type = 'Preferred',
+                    original_phrase = excluded.original_phrase
+            """, (new_job_id, s_id, p_skill))
+
+    # Refresh cached filter options
+    analytics._cached_locations = None
+    analytics._cached_sources = None
 
     return {
         "status": "SUCCESS",
@@ -547,8 +581,10 @@ def export_placement_csv(
 def sync_realtime_jobs(background_tasks: BackgroundTasks):
     fetcher = RealtimeJobFetcher()
     dataset_csv = fetcher.build_real_dataset()
-    loader = PipelineLoader(raw_csv_path=dataset_csv)
+    loader = PipelineLoader(db_manager=db, raw_csv_path=dataset_csv)
     res = loader.run_pipeline()
+    analytics._cached_locations = None
+    analytics._cached_sources = None
     return {
         "status": "SUCCESS",
         "message": f"Successfully fetched and ingested live job postings from real-time APIs!",
@@ -563,15 +599,19 @@ def sync_internshala():
     fetcher = InternshalaLiveFetcher()
     jobs = fetcher.fetch_live_jobs(max_per_category=25)
     if jobs:
-        out_csv = os.path.join(PROJECT_ROOT, "data", "raw", "internshala_live_raw.csv")
+        raw_dir = os.path.join(PROJECT_ROOT, "data", "raw")
+        os.makedirs(raw_dir, exist_ok=True)
+        out_csv = os.path.join(raw_dir, "internshala_live_raw.csv")
         import csv
         fieldnames = list(jobs[0].keys())
         with open(out_csv, "w", newline="", encoding="utf-8") as f:
             w = csv.DictWriter(f, fieldnames=fieldnames)
             w.writeheader()
             w.writerows(jobs)
-        loader = PipelineLoader(raw_csv_path=out_csv)
+        loader = PipelineLoader(db_manager=db, raw_csv_path=out_csv)
         res = loader.run_pipeline()
+        analytics._cached_locations = None
+        analytics._cached_sources = None
         return {
             "status": "SUCCESS",
             "portal": "Internshala Startup Jobs",
@@ -588,15 +628,19 @@ def sync_naukri():
     conn = NaukriPortalConnector()
     jobs = conn.get_major_enterprise_jobs()
     if jobs:
-        out_csv = os.path.join(PROJECT_ROOT, "data", "raw", "naukri_enterprise_raw.csv")
+        raw_dir = os.path.join(PROJECT_ROOT, "data", "raw")
+        os.makedirs(raw_dir, exist_ok=True)
+        out_csv = os.path.join(raw_dir, "naukri_enterprise_raw.csv")
         import csv
         fieldnames = list(jobs[0].keys())
         with open(out_csv, "w", newline="", encoding="utf-8") as f:
             w = csv.DictWriter(f, fieldnames=fieldnames)
             w.writeheader()
             w.writerows(jobs)
-        loader = PipelineLoader(raw_csv_path=out_csv)
+        loader = PipelineLoader(db_manager=db, raw_csv_path=out_csv)
         res = loader.run_pipeline()
+        analytics._cached_locations = None
+        analytics._cached_sources = None
         return {
             "status": "SUCCESS",
             "portal": "Naukri Enterprise Portal",
@@ -711,5 +755,6 @@ def get_neon_auth_jwks():
 
 if __name__ == "__main__":
     import uvicorn
-    print("Starting Meylo Career Intelligence Web Server on http://localhost:8000...")
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    port = int(os.getenv("PORT", 8000))
+    print(f"Starting Meylo Career Intelligence Web Server on 0.0.0.0:{port} (Database: {db.engine_type})...")
+    uvicorn.run(app, host="0.0.0.0", port=port)

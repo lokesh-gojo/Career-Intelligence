@@ -290,13 +290,20 @@ class DatabaseManager:
 
     def execute_many(self, query: str, params_list: List[tuple]) -> int:
         """Executes batch parameterized operations."""
+        if not params_list:
+            return 0
         if self.use_neon:
             with self._neon_lock:
-                con = self._get_active_neon_connection()
                 count = 0
                 for params in params_list:
                     pg_query, pg_params = self._adapt_query_for_postgres(query, params)
-                    con.run(pg_query, **pg_params)
+                    try:
+                        con = self._get_active_neon_connection()
+                        con.run(pg_query, **pg_params)
+                    except Exception:
+                        self._reset_neon_connection()
+                        con = self._get_active_neon_connection()
+                        con.run(pg_query, **pg_params)
                     count += 1
                 return count
         else:

@@ -123,6 +123,42 @@ def ensure_postgres_schema(con: pg8000.native.Connection):
             referrer VARCHAR(255)
         );
         """,
+        """
+        CREATE TABLE IF NOT EXISTS etl_logs (
+            log_id SERIAL PRIMARY KEY,
+            batch_id VARCHAR(100),
+            timestamp VARCHAR(50),
+            total_rows_read INTEGER,
+            valid_rows_imported INTEGER,
+            duplicates_dropped INTEGER,
+            invalid_rows_logged INTEGER,
+            status VARCHAR(50),
+            details TEXT
+        );
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS employer_submissions (
+            submission_id SERIAL PRIMARY KEY,
+            company_name VARCHAR(255) NOT NULL,
+            website VARCHAR(255),
+            contact_email VARCHAR(255),
+            job_title VARCHAR(255) NOT NULL,
+            role_category VARCHAR(100) NOT NULL,
+            city VARCHAR(100) NOT NULL,
+            work_mode VARCHAR(50) DEFAULT 'In-Office',
+            experience_tier VARCHAR(50) DEFAULT 'Fresher / Entry',
+            eligibility_degree VARCHAR(200),
+            graduation_year VARCHAR(100),
+            deadline VARCHAR(50),
+            application_url VARCHAR(500) NOT NULL,
+            salary_lpa NUMERIC(6,2),
+            required_skills TEXT,
+            preferred_skills TEXT,
+            job_description TEXT,
+            status VARCHAR(50) DEFAULT 'Pending',
+            submitted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+        """,
         # Indexes for fast search & aggregations
         "CREATE INDEX IF NOT EXISTS idx_jobs_role_status ON job_postings(role_id, status);",
         "CREATE INDEX IF NOT EXISTS idx_jobs_location ON job_postings(location);",
@@ -261,6 +297,42 @@ def migrate_data():
             params[f"{prefix}original_phrase"] = js.get("original_phrase")
         sql = f"INSERT INTO job_skills (job_id, skill_id, skill_type, original_phrase) VALUES {', '.join(val_clauses)} ON CONFLICT (job_id, skill_id) DO NOTHING;"
         pconn.run(sql, **params)
+
+    # 6.1 Migrate ETL Logs
+    etl_logs = [dict(r) for r in scur.execute("SELECT * FROM etl_logs").fetchall()]
+    existing_batches = set(r[0] for r in pconn.run("SELECT batch_id FROM etl_logs;"))
+    for log in etl_logs:
+        if log["batch_id"] not in existing_batches:
+            pconn.run(
+                """
+                INSERT INTO etl_logs (batch_id, timestamp, total_rows_read, valid_rows_imported, duplicates_dropped, invalid_rows_logged, status, details)
+                VALUES (:batch_id, :timestamp, :total_rows_read, :valid_rows_imported, :duplicates_dropped, :invalid_rows_logged, :status, :details);
+                """,
+                batch_id=log["batch_id"], timestamp=log["timestamp"],
+                total_rows_read=log["total_rows_read"], valid_rows_imported=log["valid_rows_imported"],
+                duplicates_dropped=log["duplicates_dropped"], invalid_rows_logged=log["invalid_rows_logged"],
+                status=log["status"], details=log["details"]
+            )
+
+    # 6.2 Migrate Student Applications
+    student_apps = [dict(r) for r in scur.execute("SELECT * FROM student_applications").fetchall()]
+    for sa in student_apps:
+        pconn.run(
+            """
+            INSERT INTO student_applications (student_id, job_id, stage, notes, applied_date)
+            VALUES (:student_id, :job_id, :stage, :notes, :applied_date)
+            ON CONFLICT (student_id, job_id) DO NOTHING;
+            """,
+            student_id=sa["student_id"], job_id=sa["job_id"],
+            stage=sa["stage"], notes=sa.get("notes"), applied_date=sa.get("applied_date")
+        )
+
+    # 6.3 Sync SERIAL sequences for future online inserts
+    pconn.run("SELECT setval(pg_get_serial_sequence('companies', 'company_id'), COALESCE((SELECT MAX(company_id) FROM companies), 1));")
+    pconn.run("SELECT setval(pg_get_serial_sequence('roles', 'role_id'), COALESCE((SELECT MAX(role_id) FROM roles), 1));")
+    pconn.run("SELECT setval(pg_get_serial_sequence('etl_logs', 'log_id'), COALESCE((SELECT MAX(log_id) FROM etl_logs), 1));")
+    pconn.run("SELECT setval(pg_get_serial_sequence('employer_submissions', 'submission_id'), COALESCE((SELECT MAX(submission_id) FROM employer_submissions), 1));")
+    pconn.run("SELECT setval(pg_get_serial_sequence('student_applications', 'application_id'), COALESCE((SELECT MAX(application_id) FROM student_applications), 1));")
 
     # 7. Verification Audit on Neon Postgres
     audit_sql = """

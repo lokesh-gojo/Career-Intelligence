@@ -41,8 +41,14 @@ class PipelineLoader:
             ))
             
         sql = """
-        INSERT OR REPLACE INTO skills (skill_id, canonical_name, category, difficulty, est_hours, free_resources_json)
+        INSERT INTO skills (skill_id, canonical_name, category, difficulty, est_hours, free_resources_json)
         VALUES (?, ?, ?, ?, ?, ?)
+        ON CONFLICT(skill_id) DO UPDATE SET
+            canonical_name = excluded.canonical_name,
+            category = excluded.category,
+            difficulty = excluded.difficulty,
+            est_hours = excluded.est_hours,
+            free_resources_json = excluded.free_resources_json
         """
         self.db.execute_many(sql, skills_records)
         print(f"Loaded {len(skills_records)} standard skills into skills table.")
@@ -65,7 +71,7 @@ class PipelineLoader:
         companies = cleaned_df[["company_name", "industry"]].drop_duplicates(subset=["company_name"])
         company_records = list(companies.itertuples(index=False, name=None))
         self.db.execute_many(
-            "INSERT OR IGNORE INTO companies (name, industry) VALUES (?, ?)",
+            "INSERT INTO companies (name, industry) VALUES (?, ?) ON CONFLICT(name) DO NOTHING",
             company_records
         )
         print(f"Synced {len(company_records)} companies.")
@@ -74,7 +80,7 @@ class PipelineLoader:
         roles = cleaned_df[["standardized_role"]].drop_duplicates()
         role_records = [(r, "Technical") for r in roles["standardized_role"]]
         self.db.execute_many(
-            "INSERT OR IGNORE INTO roles (role_name, category) VALUES (?, ?)",
+            "INSERT INTO roles (role_name, category) VALUES (?, ?) ON CONFLICT(role_name) DO NOTHING",
             role_records
         )
         print(f"Synced {len(role_records)} benchmark roles.")
@@ -111,11 +117,20 @@ class PipelineLoader:
             ))
 
         self.db.execute_many("""
-            INSERT OR REPLACE INTO job_postings (
+            INSERT INTO job_postings (
                 job_id, job_title, role_id, company_id, location,
                 experience_min, experience_max, salary_min_lpa, salary_max_lpa,
                 salary_avg_lpa, salary_disclosed, job_description, posted_date, source
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(job_id) DO UPDATE SET
+                job_title = excluded.job_title,
+                salary_min_lpa = excluded.salary_min_lpa,
+                salary_max_lpa = excluded.salary_max_lpa,
+                salary_avg_lpa = excluded.salary_avg_lpa,
+                salary_disclosed = excluded.salary_disclosed,
+                job_description = excluded.job_description,
+                posted_date = excluded.posted_date,
+                source = excluded.source
         """, job_records)
         print(f"Ingested {len(job_records)} job postings.")
 
@@ -124,7 +139,7 @@ class PipelineLoader:
             print(f"Extracting skill associations for {len(unmapped_df)} newly discovered postings (skipping {len(cleaned_df) - len(unmapped_df)} pre-existing)...")
             job_skill_pairs = self.extractor.process_records(unmapped_df)
             self.db.execute_many(
-                "INSERT OR IGNORE INTO job_skills (job_id, skill_id) VALUES (?, ?)",
+                "INSERT INTO job_skills (job_id, skill_id) VALUES (?, ?) ON CONFLICT(job_id, skill_id) DO NOTHING",
                 job_skill_pairs
             )
             print(f"Mapped {len(job_skill_pairs)} new job-skill associations into bridge table.")
