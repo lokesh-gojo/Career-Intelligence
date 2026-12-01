@@ -643,9 +643,9 @@ def sync_naukri():
         analytics._cached_sources = None
         return {
             "status": "SUCCESS",
-            "portal": "Naukri Enterprise Portal",
+            "portal": "Official Company ATS Portals (Live)",
             "count_fetched": len(jobs),
-            "message": f"Successfully synced {len(jobs)} major Indian tech company postings (TCS, Infosys, Cognizant, Wipro, Zoho, Freshworks)!",
+            "message": f"Successfully synced {len(jobs)} live real-time openings from Official Company ATS portals (Freshworks, Razorpay, Paytm, Groww, Meesho, Hevo Data, CRED, Poshmark)!",
             "kpis": res["kpis"]
         }
     return {"status": "EMPTY", "message": "No jobs synced from Naukri."}

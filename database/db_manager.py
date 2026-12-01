@@ -34,8 +34,8 @@ DEFAULT_LEARNING_TASKS = [
         "skill_name": "Excel",
         "prerequisite_name": "Spreadsheet Basics",
         "practical_exercise": "Build a multi-criteria INDEX/MATCH lookup and summarize regional revenue using PivotTables and slicers.",
-        "free_resource_title": "Excel Easy - Tutorials & Interactive Exercises",
-        "free_resource_url": "https://www.excel-easy.com/"
+        "free_resource_title": "Microsoft Support: Excel Video Training & Guides",
+        "free_resource_url": "https://support.microsoft.com/en-us/excel"
     },
     {
         "skill_name": "Power BI",
@@ -48,15 +48,15 @@ DEFAULT_LEARNING_TASKS = [
         "skill_name": "Tableau",
         "prerequisite_name": "Data Visualization Principles",
         "practical_exercise": "Connect to an open public dataset, create calculated fields, and build an interactive story with dual-axis geographical maps.",
-        "free_resource_title": "Tableau Free Training Videos",
-        "free_resource_url": "https://www.tableau.com/learn/training/20214"
+        "free_resource_title": "Tableau Public Official How-To Training Videos",
+        "free_resource_url": "https://public.tableau.com/app/learn/how-to-videos"
     },
     {
         "skill_name": "Statistics",
         "prerequisite_name": "High School Mathematics",
         "practical_exercise": "Compute mean, median, IQR, and conduct a two-sample hypothesis t-test to determine if a promotional discount significantly increased average order value.",
-        "free_resource_title": "OpenIntro Statistics (Free Textbook & Labs)",
-        "free_resource_url": "https://www.openintro.org/book/os/"
+        "free_resource_title": "Khan Academy - Statistics and Probability",
+        "free_resource_url": "https://www.khanacademy.org/math/statistics-probability"
     },
     {
         "skill_name": "Machine Learning",
@@ -90,8 +90,8 @@ DEFAULT_LEARNING_TASKS = [
         "skill_name": "Business Intelligence",
         "prerequisite_name": "SQL & Business Metrics",
         "practical_exercise": "Draft an executive dashboard wireframe defining CAC, LTV, churn rate, and operational efficiency metrics for a B2B SaaS startup.",
-        "free_resource_title": "Corporate Finance Institute - BI Fundamentals",
-        "free_resource_url": "https://corporatefinanceinstitute.com/resources/data-science/business-intelligence-bi/"
+        "free_resource_title": "Microsoft Learn - Power BI & Business Intelligence",
+        "free_resource_url": "https://learn.microsoft.com/en-us/training/powerplatform/power-bi"
     },
     {
         "skill_name": "AWS",
@@ -123,14 +123,23 @@ class DatabaseManager:
         self._neon_lock = threading.Lock()
         self._neon_conn = None
         
-        # Test connection or fallback
+        # Test connection with retry before falling back
         if self.use_neon:
-            try:
-                con = self._get_neon_connection()
-                con.run("SELECT 1;")
-                con.close()
-            except Exception as e:
-                print(f"[DatabaseManager] Neon connection warning: {e}. Falling back to SQLite.")
+            import time
+            connected = False
+            last_err = None
+            for attempt in range(3):
+                try:
+                    con = self._get_neon_connection()
+                    con.run("SELECT 1;")
+                    con.close()
+                    connected = True
+                    break
+                except Exception as e:
+                    last_err = e
+                    time.sleep(1.0)
+            if not connected:
+                print(f"[DatabaseManager] Neon connection warning: {last_err}. Falling back to SQLite.")
                 self.use_neon = False
                 self.engine_type = "SQLite"
 
@@ -138,19 +147,70 @@ class DatabaseManager:
             os.makedirs(os.path.dirname(self.db_path), exist_ok=True)
             self.init_sqlite_schema()
 
+    def _resolve_host_doh(self, hostname: str) -> List[str]:
+        """Fallback DNS-over-HTTPS resolution if local ISP/router DNS refuses Neon queries."""
+        if not hasattr(self, "_doh_cache"):
+            self._doh_cache = {}
+        if hostname in self._doh_cache and self._doh_cache[hostname]:
+            return self._doh_cache[hostname]
+        ips = []
+        try:
+            import requests
+            r = requests.get(
+                f"https://dns.google/resolve?name={hostname}&type=A",
+                timeout=8
+            )
+            if r.status_code == 200:
+                for ans in r.json().get("Answer", []):
+                    if ans.get("type") == 1 and ans.get("data"):
+                        ips.append(ans["data"])
+        except Exception:
+            pass
+        if ips:
+            self._doh_cache[hostname] = ips
+        return ips
+
     def _get_neon_connection(self):
+        import socket
         import pg8000.native
         url = self.database_url
         p = urllib.parse.urlparse(url)
+        port = p.port or 5432
         ssl_ctx = ssl.create_default_context()
-        return pg8000.native.Connection(
-            user=p.username,
-            password=p.password,
-            host=p.hostname,
-            port=p.port or 5432,
-            database=p.path.lstrip("/"),
-            ssl_context=ssl_ctx
-        )
+        try:
+            return pg8000.native.Connection(
+                user=p.username,
+                password=p.password,
+                host=p.hostname,
+                port=port,
+                database=p.path.lstrip("/"),
+                ssl_context=ssl_ctx,
+                timeout=30
+            )
+        except Exception as first_err:
+            ips = self._resolve_host_doh(p.hostname)
+            if not ips:
+                raise first_err
+            last_exc = first_err
+            for ip in ips:
+                try:
+                    raw_sock = socket.create_connection((ip, port), timeout=25)
+                    return pg8000.native.Connection(
+                        user=p.username,
+                        password=p.password,
+                        host=p.hostname,
+                        port=port,
+                        database=p.path.lstrip("/"),
+                        ssl_context=ssl_ctx,
+                        timeout=30,
+                        sock=raw_sock
+                    )
+                except Exception as e:
+                    last_exc = e
+            # Clear cache so next attempt re-resolves fresh A records
+            if hasattr(self, "_doh_cache"):
+                self._doh_cache.pop(p.hostname, None)
+            raise last_exc
 
     def _get_active_neon_connection(self):
         # Must be called while holding self._neon_lock

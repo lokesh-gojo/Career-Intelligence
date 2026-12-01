@@ -8,8 +8,31 @@ if PROJECT_ROOT not in sys.path:
 
 import pandas as pd
 import numpy as np
+import math
+from decimal import Decimal
 from typing import Dict, Any, Optional, List
 from database.db_manager import DatabaseManager
+
+
+def _clean_cell(v: Any) -> Any:
+    """Normalizes pandas/numpy/Decimal NaN/Inf values into JSON-safe Python primitives."""
+    if v is None:
+        return None
+    if isinstance(v, Decimal):
+        if v.is_nan() or v.is_infinite():
+            return None
+        return float(v)
+    if isinstance(v, (float, np.floating)):
+        fv = float(v)
+        return None if (math.isnan(fv) or math.isinf(fv)) else fv
+    if isinstance(v, np.integer):
+        return int(v)
+    try:
+        if pd.isna(v):
+            return None
+    except Exception:
+        pass
+    return v
 
 class MarketAnalytics:
     """
@@ -197,13 +220,13 @@ class MarketAnalytics:
             query += " AND j.source = ?"
             params.append(source)
 
-        query += " ORDER BY j.job_id DESC LIMIT ?"
+        query += " ORDER BY CASE WHEN j.application_url IS NOT NULL AND j.application_url != '' THEN 0 ELSE 1 END, j.last_checked_date DESC, j.job_id DESC LIMIT ?"
         params.append(limit)
 
         df = self.db.execute_query(query, tuple(params))
         raw_records = df.to_dict(orient="records")
         return [
-            {k: (None if pd.isna(v) else v) for k, v in row.items()}
+            {k: _clean_cell(v) for k, v in row.items()}
             for row in raw_records
         ]
 
@@ -315,9 +338,9 @@ class MarketAnalytics:
             params.append(status)
 
         if search_text and search_text.strip():
-            kw = f"%{search_text.strip()}%"
-            where_clauses.append("(j.job_title LIKE ? OR c.name LIKE ? OR j.job_description LIKE ?)")
-            params.extend([kw, kw, kw])
+            kw = f"%{search_text.strip().lower()}%"
+            where_clauses.append("(LOWER(j.job_title) LIKE ? OR LOWER(c.name) LIKE ? OR LOWER(j.job_description) LIKE ? OR LOWER(j.location) LIKE ?)")
+            params.extend([kw, kw, kw, kw])
         if role and role != "All Roles":
             where_clauses.append("r.role_name = ?")
             params.append(role)
@@ -378,7 +401,9 @@ class MarketAnalytics:
         JOIN companies c ON j.company_id = c.company_id
         LEFT JOIN roles r ON j.role_id = r.role_id
         WHERE {where_str}
-        ORDER BY CASE WHEN j.job_id LIKE 'STARTUP_%' OR j.job_id LIKE 'SUB_%' THEN 0 ELSE 1 END, j.job_id DESC
+        ORDER BY CASE WHEN j.application_url IS NOT NULL AND j.application_url != '' THEN 0 ELSE 1 END,
+                 CASE WHEN j.job_id LIKE 'ATS_%' OR j.job_id LIKE 'INTERNSHALA_%' OR j.job_id LIKE 'SUB_%' THEN 0 ELSE 1 END,
+                 j.last_checked_date DESC, j.posted_date DESC, j.job_id DESC
         LIMIT ? OFFSET ?
         """
         page_params = params + [page_size, offset]
@@ -398,16 +423,17 @@ class MarketAnalytics:
             skills_df = self.db.execute_query(skills_sql, tuple(job_ids))
             for _, r_skill in skills_df.iterrows():
                 jid = r_skill["job_id"]
-                stype = r_skill["skill_type"] or "Required"
+                stype = _clean_cell(r_skill["skill_type"]) or "Required"
+                phrase = _clean_cell(r_skill["original_phrase"]) or r_skill["canonical_name"]
                 skills_map.setdefault(jid, []).append({
                     "name": r_skill["canonical_name"],
                     "type": stype,
-                    "phrase": r_skill["original_phrase"] or r_skill["canonical_name"]
+                    "phrase": phrase
                 })
 
         raw_records = df.to_dict(orient="records")
         results = [
-            {k: (None if pd.isna(v) else v) for k, v in row.items()}
+            {k: _clean_cell(v) for k, v in row.items()}
             for row in raw_records
         ]
 
@@ -507,13 +533,13 @@ class MarketAnalytics:
         if location and location != "All Locations":
             query += " AND j.location = ?"
             params.append(location)
-        query += " ORDER BY j.job_id DESC LIMIT 100"
+        query += " ORDER BY CASE WHEN j.application_url IS NOT NULL AND j.application_url != '' THEN 0 ELSE 1 END, j.last_checked_date DESC, j.job_id DESC LIMIT 100"
 
         openings_df = self.db.execute_query(query, tuple(params))
         raw_openings = openings_df.to_dict(orient="records")
-        clean_openings = [{k: (None if pd.isna(v) else v) for k, v in row.items()} for row in raw_openings]
+        clean_openings = [{k: _clean_cell(v) for k, v in row.items()} for row in raw_openings]
         raw_skills = skill_df.to_dict(orient="records")
-        clean_skills = [{k: (None if pd.isna(v) else v) for k, v in row.items()} for row in raw_skills]
+        clean_skills = [{k: _clean_cell(v) for k, v in row.items()} for row in raw_skills]
 
         return {
             "total_active_openings": kpis["total_jobs"],

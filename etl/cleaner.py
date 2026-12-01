@@ -27,9 +27,15 @@ class DataCleaner:
         total_rows_read = len(df)
 
         # 1. Deduplication
-        # Deduplicate on job_title, company_name, location, and posted_date
-        dedup_subset = ["job_title", "company_name", "location", "posted_date"]
+        # Deduplicate on application_url when present, plus job_title, company_name, location, and posted_date
         initial_count = len(df)
+        if "application_url" in df.columns:
+            has_url = df["application_url"].notna() & (df["application_url"].astype(str).str.strip() != "")
+            df_url = df[has_url].drop_duplicates(subset=["application_url"], keep="first")
+            df_no_url = df[~has_url]
+            df = pd.concat([df_url, df_no_url], ignore_index=True)
+
+        dedup_subset = ["job_title", "company_name", "location", "posted_date"]
         df = df.drop_duplicates(subset=dedup_subset, keep="first")
         # Also ensure unique job_id
         df = df.drop_duplicates(subset=["job_id"], keep="first")
@@ -43,9 +49,20 @@ class DataCleaner:
         invalid_rows += int((~valid_mask).sum())
         df = df[valid_mask].copy()
 
-        # Fill default locations and industries if missing
-        df["location"] = df["location"].fillna("Bengaluru").str.strip()
-        df["industry"] = df["industry"].fillna("IT & Software").str.strip()
+        # Fill default locations, industries, and traceable metadata
+        today_str = datetime.now().strftime("%Y-%m-%d")
+        df["location"] = df["location"].fillna("Bengaluru").astype(str).str.strip()
+        df["industry"] = df["industry"].fillna("IT & Software").astype(str).str.strip()
+        df["job_description"] = df.get("job_description", pd.Series([""] * len(df))).fillna("").astype(str)
+        df["application_url"] = df.get("application_url", pd.Series([""] * len(df))).fillna("").astype(str).str.strip()
+        df["last_checked_date"] = df.get("last_checked_date", pd.Series([today_str] * len(df))).fillna(today_str).astype(str)
+        df["status"] = df.get("status", pd.Series(["active"] * len(df))).fillna("active").astype(str)
+        df["work_mode"] = df.get("work_mode", pd.Series(["In-Office"] * len(df))).fillna("In-Office").astype(str)
+        df["experience_tier"] = df.get("experience_tier", pd.Series(["Fresher / Entry"] * len(df))).fillna("Fresher / Entry").astype(str)
+        df["eligibility_degree"] = df.get("eligibility_degree", pd.Series(["B.E / B.Tech / B.Sc / Graduate"] * len(df))).fillna("B.E / B.Tech / B.Sc / Graduate").astype(str)
+        df["graduation_year"] = df.get("graduation_year", pd.Series(["2024 - 2026 Batch"] * len(df))).fillna("2024 - 2026 Batch").astype(str)
+        df["deadline"] = df.get("deadline", pd.Series(["2026-12-31"] * len(df))).fillna("2026-12-31").astype(str)
+        df["source_posting_id"] = df.get("source_posting_id", df["job_id"]).fillna(df["job_id"]).astype(str)
 
         # Experience validation
         df["experience_min"] = pd.to_numeric(df["experience_min"], errors="coerce").fillna(0).astype(int)

@@ -23,7 +23,7 @@
       "difficulty": "Beginner",
       "est_hours": 25,
       "free_resources": [
-        {"title": "Kaggle Intro to SQL", "url": "https://www.kaggle.com/learn/intro-to-sql", "provider": "Kaggle Learn"},
+        {"title": "W3Schools Interactive SQL Tutorial", "url": "https://www.w3schools.com/sql/", "provider": "W3Schools"},
         {"title": "SQLBolt - Interactive SQL Lessons", "url": "https://sqlbolt.com/", "provider": "SQLBolt"},
         {"title": "freeCodeCamp Relational Database Certification", "url": "https://www.freecodecamp.org/learn/relational-database/", "provider": "freeCodeCamp"}
       ]
@@ -37,8 +37,7 @@
       "difficulty": "Beginner",
       "est_hours": 15,
       "free_resources": [
-        {"title": "Excel for Analysts - freeCodeCamp", "url": "https://www.freecodecamp.org/news/excel-for-data-analysts/", "provider": "freeCodeCamp"},
-        {"title": "Microsoft 365 Excel Video Training", "url": "https://support.microsoft.com/en-us/office/excel-video-training-9bc3834d-082b-45c6-8514-e009560a614e", "provider": "Microsoft"}
+        {"title": "Microsoft Support: Excel Video Training & Guides", "url": "https://support.microsoft.com/en-us/excel", "provider": "Microsoft"}
       ]
     },
     {
@@ -63,8 +62,7 @@
       "difficulty": "Intermediate",
       "est_hours": 25,
       "free_resources": [
-        {"title": "Tableau Free Training Videos", "url": "https://www.tableau.com/learn/training/2022-1", "provider": "Tableau Software"},
-        {"title": "freeCodeCamp Tableau Course for Beginners", "url": "https://www.freecodecamp.org/news/tableau-course-for-data-analysis/", "provider": "freeCodeCamp"}
+        {"title": "Tableau Public Official How-To Training Videos", "url": "https://public.tableau.com/app/learn/how-to-videos", "provider": "Tableau Software"}
       ]
     },
     {
@@ -89,7 +87,7 @@
       "difficulty": "Intermediate",
       "est_hours": 20,
       "free_resources": [
-        {"title": "Kaggle Pandas Tutorial", "url": "https://www.kaggle.com/learn/pandas", "provider": "Kaggle Learn"},
+        {"title": "Pandas Official Getting Started Tutorials", "url": "https://pandas.pydata.org/docs/getting_started/intro_tutorials/", "provider": "Pandas Devs"},
         {"title": "10 Minutes to Pandas - Official Docs", "url": "https://pandas.pydata.org/docs/user_guide/10min.html", "provider": "Pandas Devs"}
       ]
     },
@@ -114,7 +112,8 @@
       "difficulty": "Advanced",
       "est_hours": 50,
       "free_resources": [
-        {"title": "Kaggle Intro to Machine Learning", "url": "https://www.kaggle.com/learn/intro-to-machine-learning", "provider": "Kaggle Learn"},
+        {"title": "Google Machine Learning Crash Course", "url": "https://developers.google.com/machine-learning/crash-course", "provider": "Google Developers"},
+        {"title": "scikit-learn Official Getting Started Guide", "url": "https://scikit-learn.org/stable/getting_started.html", "provider": "scikit-learn"},
         {"title": "Coursera Machine Learning Specialization (Audit Free)", "url": "https://www.coursera.org/specializations/machine-learning-introduction", "provider": "DeepLearning.AI / Stanford"}
       ]
     },
@@ -165,8 +164,7 @@
       "difficulty": "Intermediate",
       "est_hours": 40,
       "free_resources": [
-        {"title": "AWS Skill Builder Free Tier Courses", "url": "https://explore.skillbuilder.aws/", "provider": "Amazon Web Services"},
-        {"title": "freeCodeCamp AWS Certified Cloud Practitioner Course", "url": "https://www.freecodecamp.org/news/aws-certified-cloud-practitioner-study-guide/", "provider": "freeCodeCamp"}
+        {"title": "AWS Skill Builder Free Tier Courses", "url": "https://explore.skillbuilder.aws/", "provider": "Amazon Web Services"}
       ]
     },
     {
