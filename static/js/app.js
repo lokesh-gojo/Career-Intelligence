@@ -1,4 +1,4 @@
-// Global State
+// Global State & Cloud API Resolver
 let allSkillsList = [];
 let selectedSkills = new Set(["Python", "SQL", "Excel"]);
 let currentEvalResult = null;
@@ -17,8 +17,101 @@ let savedJobIds = new Set();
 let myApplications = [];
 let practisedSkills = new Set();
 
-// Initialize on DOM Ready
-document.addEventListener("DOMContentLoaded", async () => {
+function resolveApiBase() {
+  const params = new URLSearchParams(window.location.search);
+  const queryApi = params.get("api") || params.get("backend");
+  if (queryApi) {
+    const cleaned = queryApi.replace(/\/+$/, "");
+    localStorage.setItem("meylo_api_base", cleaned);
+    return cleaned;
+  }
+  if (window.MEYLO_API_BASE) {
+    return String(window.MEYLO_API_BASE).replace(/\/+$/, "");
+  }
+  const stored = localStorage.getItem("meylo_api_base");
+  if (stored) {
+    return stored.replace(/\/+$/, "");
+  }
+  return "";
+}
+
+let API_BASE = resolveApiBase();
+
+function apiUrl(path) {
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  return API_BASE ? `${API_BASE}${normalizedPath}` : normalizedPath;
+}
+
+async function apiFetch(path, options = {}) {
+  return fetch(apiUrl(path), options);
+}
+
+function openBackendConfigModal() {
+  const modal = document.getElementById("backendConfigModal");
+  const input = document.getElementById("backendUrlInput");
+  if (input) input.value = API_BASE;
+  if (modal) modal.classList.remove("hidden");
+}
+
+function closeBackendConfigModal() {
+  const modal = document.getElementById("backendConfigModal");
+  if (modal) modal.classList.add("hidden");
+}
+
+async function saveBackendUrl() {
+  const input = document.getElementById("backendUrlInput");
+  const val = (input?.value || "").trim().replace(/\/+$/, "");
+  if (val) {
+    localStorage.setItem("meylo_api_base", val);
+    API_BASE = val;
+  } else {
+    localStorage.removeItem("meylo_api_base");
+    API_BASE = "";
+  }
+  closeBackendConfigModal();
+  await verifyCloudConnection();
+  await reloadAllViews();
+}
+
+async function resetBackendUrl() {
+  localStorage.removeItem("meylo_api_base");
+  API_BASE = "";
+  const input = document.getElementById("backendUrlInput");
+  if (input) input.value = "";
+  closeBackendConfigModal();
+  await verifyCloudConnection();
+  await reloadAllViews();
+}
+
+async function verifyCloudConnection() {
+  const pill = document.getElementById("backendStatusPill");
+  const text = document.getElementById("backendStatusText");
+  const sidebarDb = document.getElementById("sidebarDbStatus");
+  try {
+    const res = await apiFetch("/api/health");
+    if (!res.ok) throw new Error("Backend unreachable");
+    const data = await res.json();
+    const isNeon = Boolean(data.neon_connected);
+    if (text) text.innerText = isNeon ? "Neon Cloud Connected" : `Connected (${data.database_engine || "Online"})`;
+    if (pill) {
+      pill.className = "inline-flex items-center text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 px-3 py-1.5 rounded-full transition";
+    }
+    if (sidebarDb) {
+      sidebarDb.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> ${isNeon ? "Neon Live" : "Online"}`;
+    }
+  } catch (err) {
+    const isGitHubPages = window.location.hostname.endsWith("github.io");
+    if (text) text.innerText = isGitHubPages && !API_BASE ? "Connect Render API" : "Backend Offline";
+    if (pill) {
+      pill.className = "inline-flex items-center text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-100 px-3 py-1.5 rounded-full transition";
+    }
+    if (sidebarDb) {
+      sidebarDb.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span> Offline`;
+    }
+  }
+}
+
+async function reloadAllViews() {
   await loadFilterOptions();
   await loadMarketData();
   await loadMyApplications();
@@ -27,6 +120,12 @@ document.addEventListener("DOMContentLoaded", async () => {
   await loadPlacementReport();
   await loadAcademicDocs();
   await loadAuditLogs();
+}
+
+// Initialize on DOM Ready
+document.addEventListener("DOMContentLoaded", async () => {
+  await verifyCloudConnection();
+  await reloadAllViews();
 });
 
 // View Navigation Switcher
@@ -52,7 +151,7 @@ function switchView(viewId) {
     diagnostic: ["Skill Gap Diagnostic", "AI Resume Parser & Role Coverage Evaluator"],
     roadmap: ["Actionable Learning Roadmap", "Prioritized Mini-Projects & Free Courses"],
     placement: ["Recruiter & Placement Portal", "Direct Startup Submissions & Placement Skill Demand Intelligence"],
-    academic: ["Academic Viva & Defense", "Project Thesis, Mathematical Models & Oral Questions"],
+    academic: ["Project Architecture & Defense", "System Specification, Mathematical Models & Technical Guide"],
     reports: ["Reports & Audit Logs", "Official PDF/CSV Exports & Ingestion Audit"]
   };
   const meta = titles[viewId] || ["Career Intelligence", "System Dashboard"];
@@ -69,7 +168,7 @@ function switchView(viewId) {
 // 1. Load Filter Options
 async function loadFilterOptions() {
   try {
-    const res = await fetch("/api/filters");
+    const res = await apiFetch("/api/filters");
     const data = await res.json();
     
     const roleSelect = document.getElementById("filterRole");
@@ -82,7 +181,6 @@ async function loadFilterOptions() {
       diagRole.add(new Option(r, r));
     });
 
-    // Default diag role to Data Analyst
     if (data.roles.includes("Data Analyst")) {
       diagRole.value = "Data Analyst";
     }
@@ -112,10 +210,10 @@ function renderSkillsCloud() {
     const chip = document.createElement("button");
     chip.className = `skill-chip text-xs px-3 py-1.5 rounded-full border transition font-medium flex items-center gap-1.5 ${
       isSel 
-        ? "selected bg-cyan-600 border-cyan-400 text-white shadow-sm" 
-        : "bg-slate-800/80 border-slate-700 text-slate-300 hover:border-slate-500"
+        ? "selected bg-blue-600 border-blue-600 text-white shadow-sm" 
+        : "bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200/70 hover:border-slate-300"
     }`;
-    chip.innerHTML = `${isSel ? '<i class="fa-solid fa-check text-[10px]"></i>' : '<i class="fa-solid fa-plus text-[10px] text-slate-500"></i>'} ${skill}`;
+    chip.innerHTML = `${isSel ? '<i class="fa-solid fa-check text-[10px]"></i>' : '<i class="fa-solid fa-plus text-[10px] text-slate-400"></i>'} ${skill}`;
     chip.onclick = () => {
       if (selectedSkills.has(skill)) {
         selectedSkills.delete(skill);
@@ -149,7 +247,7 @@ async function loadMarketData() {
   if (source && source !== "All Sources (Real-World & Live)") params.append("source", source);
 
   try {
-    const kpiRes = await fetch(`/api/kpis?${params.toString()}`);
+    const kpiRes = await apiFetch(`/api/kpis?${params.toString()}`);
     const kpis = await kpiRes.json();
     document.getElementById("kpiJobs").innerText = kpis.total_jobs.toLocaleString();
     document.getElementById("kpiCompanies").innerText = kpis.total_companies.toLocaleString();
@@ -158,7 +256,7 @@ async function loadMarketData() {
     document.getElementById("kpiDisclosure").innerText = `${kpis.salary_disclosure_rate_pct}%`;
     document.getElementById("sidebarSla").innerText = `${kpis.query_latency_ms} ms`;
 
-    const trendRes = await fetch(`/api/market-trends?${params.toString()}`);
+    const trendRes = await apiFetch(`/api/market-trends?${params.toString()}`);
     const trends = await trendRes.json();
     renderCharts(trends);
     renderTables(trends);
@@ -182,11 +280,11 @@ function renderCharts(trends) {
       datasets: [{
         label: "Market Demand (%)",
         data: skillValues,
-        backgroundColor: "rgba(6, 182, 212, 0.8)",
-        hoverBackgroundColor: "rgba(0, 242, 254, 0.95)",
-        borderColor: "#00F2FE",
-        borderWidth: 1.5,
-        borderRadius: 5
+        backgroundColor: "rgba(37, 99, 235, 0.85)",
+        hoverBackgroundColor: "rgba(29, 78, 216, 1)",
+        borderColor: "#1D4ED8",
+        borderWidth: 1,
+        borderRadius: 6
       }]
     },
     options: {
@@ -202,10 +300,10 @@ function renderCharts(trends) {
       plugins: { 
         legend: { display: false },
         tooltip: {
-          backgroundColor: "rgba(7, 11, 18, 0.95)",
-          titleColor: "#00F2FE",
-          bodyColor: "#F1F5F9",
-          borderColor: "rgba(6, 182, 212, 0.4)",
+          backgroundColor: "#0F172A",
+          titleColor: "#FFFFFF",
+          bodyColor: "#E2E8F0",
+          borderColor: "#334155",
           borderWidth: 1,
           padding: 10,
           callbacks: {
@@ -218,8 +316,8 @@ function renderCharts(trends) {
         }
       },
       scales: {
-        x: { grid: { color: "rgba(6, 182, 212, 0.06)" }, ticks: { color: "#94A3B8" } },
-        y: { grid: { color: "rgba(6, 182, 212, 0.06)" }, ticks: { color: "#94A3B8", callback: v => v + "%" }, beginAtZero: true }
+        x: { grid: { display: false }, ticks: { color: "#475569", font: { weight: "500" } } },
+        y: { grid: { color: "rgba(148, 163, 184, 0.2)" }, ticks: { color: "#475569", callback: v => v + "%" }, beginAtZero: true }
       }
     }
   });
@@ -236,19 +334,21 @@ function renderCharts(trends) {
       labels: indLabels,
       datasets: [{
         data: indValues,
-        backgroundColor: ["#06B6D4", "#10B981", "#14B8A6", "#8B5CF6", "#F59E0B", "#38BDF8"],
-        borderWidth: 3,
-        borderColor: "#070B12"
+        backgroundColor: ["#2563EB", "#0D9488", "#4F46E5", "#0284C7", "#D97706", "#64748B"],
+        borderWidth: 2,
+        borderColor: "#FFFFFF"
       }]
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
       plugins: {
-        legend: { position: "bottom", labels: { color: "#94A3B8", boxWidth: 10, font: { size: 10 } } },
+        legend: { position: "bottom", labels: { color: "#475569", boxWidth: 10, font: { size: 10 } } },
         tooltip: {
-          backgroundColor: "rgba(7, 11, 18, 0.95)",
-          borderColor: "rgba(6, 182, 212, 0.4)",
+          backgroundColor: "#0F172A",
+          titleColor: "#FFFFFF",
+          bodyColor: "#E2E8F0",
+          borderColor: "#334155",
           borderWidth: 1
         }
       },
@@ -260,20 +360,20 @@ function renderCharts(trends) {
 function renderTables(trends) {
   const locBody = document.getElementById("locationTableBody");
   locBody.innerHTML = trends.location_distribution.slice(0, 7).map(l => `
-    <tr class="hover:bg-slate-800/40">
-      <td class="p-2.5 font-medium text-white">${l.location}</td>
-      <td class="p-2.5">${l.job_count.toLocaleString()}</td>
-      <td class="p-2.5 text-cyan-400 font-semibold">${l.avg_salary_lpa} LPA</td>
+    <tr class="hover:bg-slate-50 transition">
+      <td class="p-2.5 font-semibold text-slate-900">${l.location}</td>
+      <td class="p-2.5 text-slate-700 font-mono-code">${l.job_count.toLocaleString()}</td>
+      <td class="p-2.5 text-blue-600 font-semibold font-mono-code">${l.avg_salary_lpa} LPA</td>
     </tr>
   `).join("");
 
   const compBody = document.getElementById("companyTableBody");
   compBody.innerHTML = trends.top_companies.slice(0, 7).map(c => `
-    <tr class="hover:bg-slate-800/40">
-      <td class="p-2.5 font-medium text-white">${c.company_name}</td>
-      <td class="p-2.5 text-slate-400">${c.industry}</td>
-      <td class="p-2.5 font-semibold text-emerald-400">${c.open_roles}</td>
-      <td class="p-2.5 text-cyan-400">${c.avg_offered_salary_lpa} LPA</td>
+    <tr class="hover:bg-slate-50 transition">
+      <td class="p-2.5 font-semibold text-slate-900">${c.company_name}</td>
+      <td class="p-2.5 text-slate-500">${c.industry}</td>
+      <td class="p-2.5 font-semibold text-emerald-600 font-mono-code">${c.open_roles}</td>
+      <td class="p-2.5 text-blue-600 font-semibold font-mono-code">${c.avg_offered_salary_lpa} LPA</td>
     </tr>
   `).join("");
 }
@@ -290,7 +390,7 @@ async function openSkillDrilldown(skillName) {
   if (source !== "All Sources (Real-World & Live)") params.append("source", source);
 
   try {
-    const res = await fetch(`/api/skills/drilldown-jobs?${params.toString()}`);
+    const res = await apiFetch(`/api/skills/drilldown-jobs?${params.toString()}`);
     const data = await res.json();
 
     document.getElementById("drilldownTitle").innerText = `${data.skill} Demand Drilldown`;
@@ -300,39 +400,39 @@ async function openSkillDrilldown(skillName) {
 
     const list = document.getElementById("drilldownJobsList");
     if (!data.jobs.length) {
-      list.innerHTML = `<div class="p-6 text-center text-slate-400">No openings currently require ${data.skill} under active filters.</div>`;
+      list.innerHTML = `<div class="p-6 text-center text-slate-500">No openings currently require ${data.skill} under active filters.</div>`;
     } else {
       list.innerHTML = data.jobs.map(j => {
         const applyBtn = j.application_url 
-          ? `<button onclick="applyOnCompanySite('${j.job_id}', '${j.application_url}')" class="bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 font-bold px-3 py-1 rounded text-xs transition flex items-center gap-1.5 shadow-sm">
+          ? `<button onclick="applyOnCompanySite('${j.job_id}', '${j.application_url}')" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-3 py-1.5 rounded-md text-xs transition flex items-center gap-1.5 shadow-sm">
                <span>Apply on Company Site</span> <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
              </button>`
           : `<span class="text-[10px] text-slate-500 font-mono-code">Internal Listing</span>`;
 
         const isSaved = savedJobIds.has(j.job_id);
-        const saveBtn = `<button onclick="saveJobForStudent('${j.job_id}')" class="px-2.5 py-1 rounded text-xs border ${isSaved ? 'bg-cyan-950/60 border-cyan-500 text-cyan-300' : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'}">
-          <i class="fa-solid ${isSaved ? 'fa-bookmark text-cyan-400' : 'fa-bookmark'}"></i> ${isSaved ? 'Saved' : 'Save'}
+        const saveBtn = `<button onclick="saveJobForStudent('${j.job_id}')" class="px-2.5 py-1.5 rounded-md text-xs font-medium border ${isSaved ? 'bg-blue-50 border-blue-300 text-blue-700' : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'}">
+          <i class="fa-solid ${isSaved ? 'fa-bookmark text-blue-600' : 'fa-bookmark text-slate-400'}"></i> ${isSaved ? 'Saved' : 'Save'}
         </button>`;
 
         return `
-          <div class="p-3.5 rounded-lg bg-slate-900/90 border border-slate-800 hover:border-cyan-500/40 space-y-2 transition">
+          <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-200 hover:border-blue-300 space-y-2 transition">
             <div class="flex items-start justify-between gap-2">
               <div>
-                <h5 class="font-bold text-sm text-white">${j.job_title}</h5>
-                <span class="text-xs text-cyan-400 font-semibold">${j.company_name}</span>
-                <span class="text-[11px] text-slate-400 ml-2"><i class="fa-solid fa-location-dot mr-1"></i>${j.location} (${j.work_mode || 'In-Office'})</span>
+                <h5 class="font-bold text-sm text-slate-900">${j.job_title}</h5>
+                <span class="text-xs text-blue-600 font-semibold">${j.company_name}</span>
+                <span class="text-[11px] text-slate-500 ml-2"><i class="fa-solid fa-location-dot mr-1"></i>${j.location} (${j.work_mode || 'In-Office'})</span>
               </div>
-              <span class="text-xs font-mono-code font-bold text-emerald-400 bg-emerald-950/40 border border-emerald-800 px-2 py-0.5 rounded">
+              <span class="text-xs font-mono-code font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">
                 ${j.salary_avg_lpa ? j.salary_avg_lpa + ' LPA' : 'Disclosed on Request'}
               </span>
             </div>
-            <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
-              <span class="bg-slate-950 px-2 py-0.5 rounded border border-slate-800"><i class="fa-solid fa-user-graduate mr-1"></i>${j.eligibility_degree || 'B.E/B.Tech/B.Sc'}</span>
-              <span class="bg-slate-950 px-2 py-0.5 rounded border border-slate-800"><i class="fa-solid fa-calendar mr-1"></i>${j.graduation_year || '2024-2026 Batch'}</span>
-              <span class="text-emerald-400 font-semibold"><i class="fa-solid fa-check mr-1"></i>Verified: ${j.last_checked_date || '2026-11-28'}</span>
+            <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-600">
+              <span class="bg-white px-2 py-0.5 rounded border border-slate-200"><i class="fa-solid fa-user-graduate mr-1 text-blue-600"></i>${j.eligibility_degree || 'B.E/B.Tech/B.Sc'}</span>
+              <span class="bg-white px-2 py-0.5 rounded border border-slate-200"><i class="fa-solid fa-calendar mr-1 text-slate-500"></i>${j.graduation_year || '2024-2026 Batch'}</span>
+              <span class="text-emerald-700 font-semibold"><i class="fa-solid fa-check mr-1"></i>Verified: ${j.last_checked_date || '2026-11-28'}</span>
             </div>
-            <div class="pt-2 border-t border-slate-800 flex items-center justify-between">
-              <span class="text-[10px] text-cyan-300 font-mono-code">Employer Skill Label: <b>${j.original_phrase || data.skill}</b> (${j.skill_type || 'Required'})</span>
+            <div class="pt-2 border-t border-slate-200 flex items-center justify-between">
+              <span class="text-[10px] text-slate-600 font-mono-code">Employer Skill Label: <b class="text-slate-900">${j.original_phrase || data.skill}</b> (${j.skill_type || 'Required'})</span>
               <div class="flex items-center gap-2">
                 ${saveBtn}
                 ${applyBtn}
@@ -378,11 +478,11 @@ function filterByExpTier(tier) {
   activeExpTier = tier;
   ["tier-all", "tier-fresher", "tier-intern"].forEach(id => {
     const el = document.getElementById(id);
-    if (el) el.classList.remove("border-cyan-400", "ring-1", "ring-cyan-400");
+    if (el) el.classList.remove("ring-2", "ring-blue-600");
   });
-  if (tier === "All Tiers") document.getElementById("tier-all")?.classList.add("border-cyan-400", "ring-1", "ring-cyan-400");
-  if (tier === "Fresher / Entry") document.getElementById("tier-fresher")?.classList.add("border-cyan-400", "ring-1", "ring-cyan-400");
-  if (tier === "Internship") document.getElementById("tier-intern")?.classList.add("border-cyan-400", "ring-1", "ring-cyan-400");
+  if (tier === "All Tiers") document.getElementById("tier-all")?.classList.add("ring-2", "ring-blue-600");
+  if (tier === "Fresher / Entry") document.getElementById("tier-fresher")?.classList.add("ring-2", "ring-blue-600");
+  if (tier === "Internship") document.getElementById("tier-intern")?.classList.add("ring-2", "ring-blue-600");
   searchJobs(1);
 }
 
@@ -433,13 +533,12 @@ async function searchJobs(page = 1) {
   if (source !== "All Sources (Real-World & Live)") params.append("source", source);
   if (activeExpTier !== "All Tiers") params.append("experience_tier", activeExpTier);
 
-  // Attach user skills for job-level skill match
   if (selectedSkills.size > 0) {
     params.append("user_skills", Array.from(selectedSkills).join(","));
   }
 
   try {
-    const res = await fetch(`/api/jobs/search?${params.toString()}`);
+    const res = await apiFetch(`/api/jobs/search?${params.toString()}`);
     const data = await res.json();
     renderJobResults(data);
   } catch (err) {
@@ -457,12 +556,11 @@ function renderJobResults(data) {
 
   const container = document.getElementById("jobResultsContainer");
   if (!data.jobs.length) {
-    container.innerHTML = '<div class="col-span-2 glass-card p-8 text-center text-slate-400">No matching startup listings found. Try clearing keywords or filters.</div>';
+    container.innerHTML = '<div class="col-span-2 glass-card p-8 text-center text-slate-500">No matching startup listings found. Try clearing keywords or filters.</div>';
     return;
   }
 
   container.innerHTML = data.jobs.map(j => {
-    // 1. Skill Match Badge & Reasons Breakdown
     let matchSection = "";
     if (j.job_match && j.job_match.has_required_skills && j.job_match.match_pct !== null) {
       const matchPct = j.job_match.match_pct;
@@ -471,32 +569,31 @@ function renderJobResults(data) {
       const pref = j.job_match.matched_preferred.concat(j.job_match.missing_preferred).join(", ");
 
       matchSection = `
-        <div class="bg-slate-950/90 p-2.5 rounded-lg border border-cyan-900/40 space-y-1.5 text-xs">
+        <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-200 space-y-1.5 text-xs">
           <div class="flex items-center justify-between">
-            <span class="font-bold text-cyan-300 flex items-center gap-1.5">
-              <i class="fa-solid fa-bullseye text-cyan-400"></i> ${j.job_match.badge_label}
+            <span class="font-bold text-slate-800 flex items-center gap-1.5">
+              <i class="fa-solid fa-bullseye text-blue-600"></i> ${j.job_match.badge_label}
             </span>
-            <span class="font-mono-code font-bold ${matchPct >= 60 ? 'text-emerald-400' : 'text-amber-400'}">${matchPct}%</span>
+            <span class="font-mono-code font-bold ${matchPct >= 60 ? 'text-emerald-600' : 'text-amber-600'}">${matchPct}%</span>
           </div>
           <div class="text-[11px] space-y-0.5">
-            <div><span class="text-emerald-400 font-bold">Matched:</span> <span class="text-slate-300">${matched}</span></div>
-            <div><span class="text-amber-400 font-bold">Missing:</span> <span class="text-slate-300">${missing}</span></div>
-            ${pref ? `<div><span class="text-slate-400 font-bold">Preferred:</span> <span class="text-slate-400">${pref}</span></div>` : ''}
+            <div><span class="text-emerald-700 font-semibold">Matched:</span> <span class="text-slate-700">${matched}</span></div>
+            <div><span class="text-amber-700 font-semibold">Missing:</span> <span class="text-slate-700">${missing}</span></div>
+            ${pref ? `<div><span class="text-slate-500 font-semibold">Preferred:</span> <span class="text-slate-600">${pref}</span></div>` : ''}
           </div>
         </div>
       `;
     } else {
       matchSection = `
-        <div class="bg-slate-950/60 p-2 rounded-lg border border-slate-800 text-xs text-slate-400 flex items-center justify-between">
-          <span><i class="fa-solid fa-circle-info mr-1 text-slate-500"></i> Required skills unavailable</span>
-          <span class="text-[10px] text-slate-500 font-mono-code">General Posting</span>
+        <div class="bg-slate-50 p-2 rounded-lg border border-slate-200 text-xs text-slate-500 flex items-center justify-between">
+          <span><i class="fa-solid fa-circle-info mr-1 text-slate-400"></i> Required skills unavailable</span>
+          <span class="text-[10px] text-slate-400 font-mono-code">General Posting</span>
         </div>
       `;
     }
 
-    // 2. Action Buttons: Apply on Company Site & Save Job
     const applyBtn = j.application_url
-      ? `<button onclick="applyOnCompanySite('${j.job_id}', '${j.application_url}')" class="bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 font-bold text-xs px-3.5 py-1.5 rounded-lg shadow transition flex items-center gap-1.5">
+      ? `<button onclick="applyOnCompanySite('${j.job_id}', '${j.application_url}')" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs px-3.5 py-1.5 rounded-lg shadow-sm transition flex items-center gap-1.5">
            <span>Apply on Company Site</span> <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
          </button>`
       : `<span class="text-[10px] text-slate-500 font-mono-code">Internal Candidate Feed</span>`;
@@ -505,10 +602,10 @@ function renderJobResults(data) {
     const saveBtn = `
       <button onclick="saveJobForStudent('${j.job_id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition flex items-center gap-1.5 ${
         isSaved 
-          ? 'bg-cyan-950/60 border-cyan-500 text-cyan-300' 
-          : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
+          ? 'bg-blue-50 border-blue-300 text-blue-700' 
+          : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
       }">
-        <i class="fa-solid ${isSaved ? 'fa-bookmark text-cyan-400' : 'fa-bookmark'}"></i>
+        <i class="fa-solid ${isSaved ? 'fa-bookmark text-blue-600' : 'fa-bookmark text-slate-400'}"></i>
         <span>${isSaved ? 'Saved' : 'Save Job'}</span>
       </button>
     `;
@@ -516,33 +613,33 @@ function renderJobResults(data) {
     const salText = j.salary_disclosed ? `${j.salary_avg_lpa} LPA` : "Disclosed on Request";
 
     return `
-      <div class="glass-card p-4 space-y-3 hover:border-cyan-500/50 transition flex flex-col justify-between">
+      <div class="glass-card p-4 space-y-3 hover:border-blue-300 transition flex flex-col justify-between">
         <div class="space-y-2">
           <!-- Top Row -->
           <div class="flex justify-between items-start gap-2">
             <div>
-              <div class="flex items-center gap-2">
-                <h4 class="font-bold text-sm text-white">${j.job_title}</h4>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${j.experience_tier === 'Internship' ? 'bg-blue-950/60 text-blue-300 border border-blue-800' : 'bg-emerald-950/60 text-emerald-300 border border-emerald-800'}">
+              <div class="flex items-center gap-2 flex-wrap">
+                <h4 class="font-bold text-sm text-slate-900">${j.job_title}</h4>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${j.experience_tier === 'Internship' ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}">
                   ${j.experience_tier || 'Fresher / Entry'}
                 </span>
               </div>
-              <span class="text-xs text-cyan-400 font-semibold">${j.company_name}</span>
-              <span class="text-[11px] text-slate-400 ml-2"><i class="fa-solid fa-location-dot mr-1"></i>${j.location} (${j.work_mode || 'In-Office'})</span>
+              <span class="text-xs text-blue-600 font-semibold">${j.company_name}</span>
+              <span class="text-[11px] text-slate-500 ml-2"><i class="fa-solid fa-location-dot mr-1"></i>${j.location} (${j.work_mode || 'In-Office'})</span>
             </div>
-            <span class="text-xs font-mono-code font-bold text-emerald-400 bg-emerald-950/40 border border-emerald-800 px-2 py-0.5 rounded shrink-0">
+            <span class="text-xs font-mono-code font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded shrink-0">
               ${salText}
             </span>
           </div>
 
           <!-- Description Snippet -->
-          <p class="text-xs text-slate-300 line-clamp-2 leading-relaxed">${j.description_snippet}...</p>
+          <p class="text-xs text-slate-600 line-clamp-2 leading-relaxed">${j.description_snippet || ''}...</p>
 
           <!-- Eligibility Details -->
-          <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
-            <span class="bg-slate-950 px-2 py-0.5 rounded border border-slate-800"><i class="fa-solid fa-graduation-cap mr-1 text-cyan-400"></i>${j.eligibility_degree || 'B.E/B.Tech/B.Sc'}</span>
-            <span class="bg-slate-950 px-2 py-0.5 rounded border border-slate-800"><i class="fa-solid fa-calendar mr-1 text-emerald-400"></i>${j.graduation_year || '2024-2026 Batch'}</span>
-            <span class="text-emerald-400 font-semibold ml-auto"><i class="fa-solid fa-shield-check mr-1"></i>Verified: ${j.last_checked_date || '2026-11-28'}</span>
+          <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-600">
+            <span class="bg-slate-50 px-2 py-0.5 rounded border border-slate-200"><i class="fa-solid fa-graduation-cap mr-1 text-blue-600"></i>${j.eligibility_degree || 'B.E/B.Tech/B.Sc'}</span>
+            <span class="bg-slate-50 px-2 py-0.5 rounded border border-slate-200"><i class="fa-solid fa-calendar mr-1 text-slate-500"></i>${j.graduation_year || '2024-2026 Batch'}</span>
+            <span class="text-emerald-700 font-semibold ml-auto"><i class="fa-solid fa-shield-check mr-1"></i>Verified: ${j.last_checked_date || '2026-11-28'}</span>
           </div>
 
           <!-- Job-Level Skill Match Box -->
@@ -550,7 +647,7 @@ function renderJobResults(data) {
         </div>
 
         <!-- Footer Actions -->
-        <div class="pt-2 border-t border-slate-800/80 flex items-center justify-between gap-2">
+        <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
           <span class="text-[10px] text-slate-500 font-medium">${j.source}</span>
           <div class="flex items-center gap-2">
             ${saveBtn}
@@ -568,7 +665,7 @@ function nextJobPage() { searchJobs(currentJobPage + 1); }
 // 7. Apply on Company Site & Outbound Tracking
 async function applyOnCompanySite(jobId, url) {
   try {
-    await fetch("/api/applications/track-click", {
+    await apiFetch("/api/applications/track-click", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ job_id: jobId, referrer: "web_dashboard" })
@@ -582,12 +679,11 @@ async function applyOnCompanySite(jobId, url) {
 // 8. Student Application Tracker & Saved Jobs
 async function saveJobForStudent(jobId) {
   try {
-    const res = await fetch("/api/applications/save", {
+    await apiFetch("/api/applications/save", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ job_id: jobId, stage: "Saved" })
     });
-    const data = await res.json();
     savedJobIds.add(jobId);
     await loadMyApplications();
     runDiagnostic();
@@ -599,7 +695,7 @@ async function saveJobForStudent(jobId) {
 
 async function updateApplicationStage(jobId, stage) {
   try {
-    await fetch("/api/applications/update-stage", {
+    await apiFetch("/api/applications/update-stage", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ job_id: jobId, stage: stage })
@@ -612,16 +708,14 @@ async function updateApplicationStage(jobId, stage) {
 
 async function loadMyApplications() {
   try {
-    const res = await fetch("/api/applications/my-jobs");
+    const res = await apiFetch("/api/applications/my-jobs");
     const data = await res.json();
     myApplications = data;
     savedJobIds = new Set(data.map(d => d.job_id));
 
-    // Update sidebar badge
     const badge = document.getElementById("trackerBadge");
     if (badge) badge.innerText = data.length;
 
-    // Update stage counters
     let counts = { Saved: 0, Applied: 0, Interview: 0, Offer: 0, Closed: 0 };
     data.forEach(d => {
       counts[d.stage] = (counts[d.stage] || 0) + 1;
@@ -632,17 +726,16 @@ async function loadMyApplications() {
     document.getElementById("countOffer").innerText = counts["Offer"] || 0;
     document.getElementById("countClosed").innerText = counts["Closed"] || 0;
 
-    // Render tracker cards
     const container = document.getElementById("trackedJobsContainer");
     if (!container) return;
 
     if (!data.length) {
       container.innerHTML = `
-        <div class="glass-card p-8 text-center text-slate-400 space-y-3">
-          <i class="fa-regular fa-bookmark text-3xl text-cyan-500"></i>
-          <h5 class="font-bold text-white">No jobs saved in your pipeline yet</h5>
+        <div class="glass-card p-8 text-center text-slate-500 space-y-3">
+          <i class="fa-regular fa-bookmark text-3xl text-blue-600"></i>
+          <h5 class="font-bold text-slate-900">No jobs saved in your pipeline yet</h5>
           <p class="text-xs">Browse Startup Discovery and click "Save Job" on any opening to start tracking your applications.</p>
-          <button onclick="switchView('jobs')" class="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold px-4 py-2 rounded-lg text-xs">
+          <button onclick="switchView('jobs')" class="btn-primary font-semibold px-4 py-2 rounded-lg text-xs">
             Browse Startup Openings
           </button>
         </div>
@@ -652,45 +745,46 @@ async function loadMyApplications() {
 
     container.innerHTML = data.map(app => {
       const applyBtn = app.application_url
-        ? `<button onclick="applyOnCompanySite('${app.job_id}', '${app.application_url}')" class="bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 text-xs font-semibold px-2.5 py-1 rounded flex items-center gap-1">
+        ? `<button onclick="applyOnCompanySite('${app.job_id}', '${app.application_url}')" class="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold px-2.5 py-1 rounded flex items-center gap-1">
              <span>Apply Link</span> <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
            </button>`
         : '';
 
       const stageColors = {
-        Saved: 'bg-cyan-950/60 text-cyan-300 border-cyan-700',
-        Applied: 'bg-blue-950/60 text-blue-300 border-blue-700',
-        Interview: 'bg-amber-950/60 text-amber-300 border-amber-700',
-        Offer: 'bg-emerald-950/60 text-emerald-300 border-emerald-700',
-        Closed: 'bg-slate-950 text-slate-400 border-slate-700'
+        Saved: 'bg-blue-50 text-blue-700 border-blue-200',
+        Applied: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+        Interview: 'bg-amber-50 text-amber-800 border-amber-200',
+        Offer: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        Closed: 'bg-slate-100 text-slate-600 border-slate-300'
       };
 
+      const updatedTxt = app.updated_at ? String(app.updated_at).slice(0, 10) : 'Recent';
+
       return `
-        <div class="glass-card p-4 flex flex-wrap items-center justify-between gap-4 border-slate-800 hover:border-cyan-500/40 transition">
+        <div class="glass-card p-4 flex flex-wrap items-center justify-between gap-4 hover:border-blue-300 transition">
           <div class="space-y-1">
             <div class="flex items-center gap-2">
-              <h5 class="font-bold text-sm text-white">${app.job_title}</h5>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded border ${stageColors[app.stage] || stageColors.Saved}">
+              <h5 class="font-bold text-sm text-slate-900">${app.job_title}</h5>
+              <span class="text-[10px] font-semibold px-2 py-0.5 rounded border ${stageColors[app.stage] || stageColors.Saved}">
                 ${app.stage}
               </span>
             </div>
-            <div class="text-xs text-slate-400">
-              <span class="text-cyan-400 font-semibold">${app.company_name}</span> &bull; 
+            <div class="text-xs text-slate-600">
+              <span class="text-blue-600 font-semibold">${app.company_name}</span> &bull; 
               <span>${app.location} (${app.work_mode || 'In-Office'})</span> &bull; 
-              <span class="text-emerald-400 font-mono-code">${app.salary_avg_lpa ? app.salary_avg_lpa + ' LPA' : 'Disclosed on Request'}</span>
+              <span class="text-emerald-700 font-mono-code font-semibold">${app.salary_avg_lpa ? app.salary_avg_lpa + ' LPA' : 'Disclosed on Request'}</span>
             </div>
-            <span class="text-[11px] text-slate-500 font-mono-code block">Updated: ${app.updated_at ? app.updated_at.slice(0, 10) : 'Recent'}</span>
+            <span class="text-[11px] text-slate-400 font-mono-code block">Updated: ${updatedTxt}</span>
           </div>
 
-          <!-- Stage Transition Controls -->
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
             ${applyBtn}
-            <div class="flex items-center gap-1 bg-slate-950 p-1 rounded-lg border border-slate-800 text-xs">
-              <button onclick="updateApplicationStage('${app.job_id}', 'Saved')" class="px-2 py-0.5 rounded ${app.stage === 'Saved' ? 'bg-cyan-600 text-white font-bold' : 'text-slate-400 hover:text-white'}">Saved</button>
-              <button onclick="updateApplicationStage('${app.job_id}', 'Applied')" class="px-2 py-0.5 rounded ${app.stage === 'Applied' ? 'bg-blue-600 text-white font-bold' : 'text-slate-400 hover:text-white'}">Applied</button>
-              <button onclick="updateApplicationStage('${app.job_id}', 'Interview')" class="px-2 py-0.5 rounded ${app.stage === 'Interview' ? 'bg-amber-600 text-white font-bold' : 'text-slate-400 hover:text-white'}">Interview</button>
-              <button onclick="updateApplicationStage('${app.job_id}', 'Offer')" class="px-2 py-0.5 rounded ${app.stage === 'Offer' ? 'bg-emerald-600 text-white font-bold' : 'text-slate-400 hover:text-white'}">Offer</button>
-              <button onclick="updateApplicationStage('${app.job_id}', 'Closed')" class="px-2 py-0.5 rounded ${app.stage === 'Closed' ? 'bg-slate-700 text-white' : 'text-slate-500 hover:text-white'}">Closed</button>
+            <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200 text-xs">
+              <button onclick="updateApplicationStage('${app.job_id}', 'Saved')" class="px-2.5 py-0.5 rounded ${app.stage === 'Saved' ? 'bg-blue-600 text-white font-semibold' : 'text-slate-600 hover:text-slate-900'}">Saved</button>
+              <button onclick="updateApplicationStage('${app.job_id}', 'Applied')" class="px-2.5 py-0.5 rounded ${app.stage === 'Applied' ? 'bg-indigo-600 text-white font-semibold' : 'text-slate-600 hover:text-slate-900'}">Applied</button>
+              <button onclick="updateApplicationStage('${app.job_id}', 'Interview')" class="px-2.5 py-0.5 rounded ${app.stage === 'Interview' ? 'bg-amber-600 text-white font-semibold' : 'text-slate-600 hover:text-slate-900'}">Interview</button>
+              <button onclick="updateApplicationStage('${app.job_id}', 'Offer')" class="px-2.5 py-0.5 rounded ${app.stage === 'Offer' ? 'bg-emerald-600 text-white font-semibold' : 'text-slate-600 hover:text-slate-900'}">Offer</button>
+              <button onclick="updateApplicationStage('${app.job_id}', 'Closed')" class="px-2.5 py-0.5 rounded ${app.stage === 'Closed' ? 'bg-slate-600 text-white font-semibold' : 'text-slate-500 hover:text-slate-900'}">Closed</button>
             </div>
           </div>
         </div>
@@ -707,7 +801,7 @@ async function runDiagnostic() {
   const mode = document.getElementById("diagMode").value || "core";
 
   try {
-    const res = await fetch("/api/skill-gap", {
+    const res = await apiFetch("/api/skill-gap", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -737,26 +831,25 @@ function renderDiagnosticResults(data) {
 
   const matchedContainer = document.getElementById("matchedBadges");
   matchedContainer.innerHTML = data.matched_skills.map(s => `
-    <span class="badge-matched text-xs px-3 py-1 rounded-full font-semibold flex items-center gap-1.5 shadow-sm">
+    <span class="badge-matched text-xs px-3 py-1 rounded-full font-semibold flex items-center gap-1.5">
       <i class="fa-solid fa-check text-[10px]"></i> ${s.skill_name}
     </span>
   `).join("") || '<span class="text-xs text-slate-500">No matching skills detected in profile yet.</span>';
 
   const missingContainer = document.getElementById("missingBadges");
   missingContainer.innerHTML = data.missing_skills.map(s => `
-    <span class="badge-missing text-xs px-3 py-1 rounded-full font-semibold flex items-center gap-1.5 shadow-sm">
+    <span class="badge-missing text-xs px-3 py-1 rounded-full font-semibold flex items-center gap-1.5">
       <i class="fa-solid fa-triangle-exclamation text-[10px]"></i> ${s.skill_name} (${s.demand_pct}%)
     </span>
-  `).join("") || '<span class="text-xs text-emerald-400 font-semibold">100% Core Requirements Met!</span>';
+  `).join("") || '<span class="text-xs text-emerald-700 font-semibold">100% Core Requirements Met!</span>';
 
-  // Render cross-role comparison
   const crossBody = document.getElementById("crossRoleTableBody");
   crossBody.innerHTML = (data.cross_comparison || []).map(c => `
-    <tr class="hover:bg-slate-800/40">
-      <td class="p-2.5 font-medium text-white">${c.role_name}</td>
-      <td class="p-2.5 font-bold ${c.score_pct >= 60 ? 'text-emerald-400' : 'text-amber-400'}">${c.score_pct}%</td>
-      <td class="p-2.5 text-slate-300">${c.matched_count}</td>
-      <td class="p-2.5 text-slate-400">${c.total_required}</td>
+    <tr class="hover:bg-slate-50 transition">
+      <td class="p-2.5 font-semibold text-slate-900">${c.role_name}</td>
+      <td class="p-2.5 font-bold font-mono-code ${c.score_pct >= 60 ? 'text-emerald-600' : 'text-amber-600'}">${c.score_pct}%</td>
+      <td class="p-2.5 text-slate-700 font-mono-code">${c.matched_count}</td>
+      <td class="p-2.5 text-slate-500 font-mono-code">${c.total_required}</td>
     </tr>
   `).join("");
 }
@@ -774,7 +867,6 @@ function renderRoadmap(data) {
 
   document.getElementById("totalHours").innerText = `${data.total_learning_hours} Hours`;
 
-  // Calculate roadmap progress
   const missingTotal = data.prioritized_roadmap.length;
   const completedCount = data.prioritized_roadmap.filter(item => practisedSkills.has(item.skill_name)).length;
   const pct = missingTotal > 0 ? Math.round((completedCount / missingTotal) * 100) : 100;
@@ -782,10 +874,10 @@ function renderRoadmap(data) {
 
   if (!data.prioritized_roadmap.length) {
     container.innerHTML = `
-      <div class="glass-card p-8 text-center text-emerald-400 space-y-2 border-emerald-500/40">
-        <i class="fa-solid fa-award text-4xl"></i>
-        <h4 class="font-bold text-lg text-white">Full Benchmark Alignment Achieved!</h4>
-        <p class="text-xs text-slate-300">You have matched all essential required skills for ${data.target_role}. You are ready to submit applications!</p>
+      <div class="glass-card p-8 text-center text-emerald-700 space-y-2 border-emerald-200 bg-emerald-50/40">
+        <i class="fa-solid fa-award text-4xl text-emerald-600"></i>
+        <h4 class="font-bold text-lg text-slate-900">Full Benchmark Alignment Achieved!</h4>
+        <p class="text-xs text-slate-600">You have matched all essential required skills for ${data.target_role}. You are ready to submit applications!</p>
       </div>
     `;
     return;
@@ -796,22 +888,22 @@ function renderRoadmap(data) {
     const freeRes = item.free_resources && item.free_resources.length > 0 ? item.free_resources[0] : null;
 
     return `
-      <div class="glass-card p-5 space-y-3.5 border transition ${isPractised ? 'border-emerald-500/50 bg-emerald-950/10' : 'border-slate-800 hover:border-cyan-500/40'}">
+      <div class="glass-card p-5 space-y-3.5 transition ${isPractised ? 'border-emerald-300 bg-emerald-50/30' : 'hover:border-blue-300'}">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2.5">
-            <span class="w-6 h-6 rounded-full ${isPractised ? 'bg-emerald-500 text-slate-950' : 'bg-cyan-500 text-slate-950'} font-bold text-xs flex items-center justify-center font-mono-code">
+            <span class="w-6 h-6 rounded-full ${isPractised ? 'bg-emerald-600 text-white' : 'bg-blue-600 text-white'} font-bold text-xs flex items-center justify-center font-mono-code">
               ${isPractised ? '<i class="fa-solid fa-check text-[10px]"></i>' : (idx + 1)}
             </span>
-            <h5 class="font-extrabold text-sm text-white">${item.skill_name}</h5>
-            <span class="text-[10px] bg-slate-950 text-slate-300 border border-slate-800 px-2 py-0.5 rounded">${item.category}</span>
-            <span class="text-[10px] bg-cyan-950/60 text-cyan-300 border border-cyan-800 px-2 py-0.5 rounded font-mono-code font-bold">${item.difficulty}</span>
+            <h5 class="font-bold text-sm text-slate-900">${item.skill_name}</h5>
+            <span class="text-[10px] bg-slate-100 text-slate-700 border border-slate-200 px-2 py-0.5 rounded">${item.category}</span>
+            <span class="text-[10px] bg-blue-50 text-blue-700 border border-blue-200 px-2 py-0.5 rounded font-mono-code font-semibold">${item.difficulty}</span>
           </div>
           <div class="flex items-center gap-3">
-            <span class="text-xs text-slate-400"><i class="fa-regular fa-clock mr-1 text-cyan-400"></i>${item.est_hours} Hours</span>
-            <button onclick="togglePractisedSkill('${item.skill_name}')" class="px-3 py-1 rounded text-xs font-bold border transition ${
+            <span class="text-xs text-slate-600"><i class="fa-regular fa-clock mr-1 text-blue-600"></i>${item.est_hours} Hours</span>
+            <button onclick="togglePractisedSkill('${item.skill_name}')" class="px-3 py-1 rounded-md text-xs font-semibold border transition ${
               isPractised 
-                ? 'bg-emerald-600 text-white border-emerald-400' 
-                : 'bg-slate-900 text-slate-300 hover:text-white border-slate-700'
+                ? 'bg-emerald-600 text-white border-emerald-600' 
+                : 'bg-white text-slate-700 hover:bg-slate-50 border-slate-300'
             }">
               <i class="fa-solid ${isPractised ? 'fa-circle-check' : 'fa-circle-notch'} mr-1"></i>
               ${isPractised ? 'Practised & Added' : 'Mark as Practised'}
@@ -820,27 +912,27 @@ function renderRoadmap(data) {
         </div>
 
         <!-- 1. Why it appears -->
-        <div class="bg-slate-950/80 p-3 rounded-lg border border-slate-800/80 text-xs text-slate-300 space-y-1">
-          <span class="font-bold text-cyan-300 block"><i class="fa-solid fa-lightbulb text-amber-400 mr-1.5"></i>Why this skill appears:</span>
-          <p class="text-slate-300">${item.why_appears}</p>
+        <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs text-slate-700 space-y-1">
+          <span class="font-bold text-slate-900 block"><i class="fa-solid fa-lightbulb text-amber-500 mr-1.5"></i>Why this skill appears:</span>
+          <p class="text-slate-600">${item.why_appears}</p>
         </div>
 
-        <!-- 2. What to learn first (Prerequisites) -->
-        <div class="text-xs text-slate-300">
-          <span class="font-bold text-slate-400">Prerequisite to review first:</span>
-          <span class="text-cyan-300 ml-1 font-semibold">${item.prerequisites && item.prerequisites.length > 0 ? item.prerequisites.join(", ") : 'Basic High School Fundamentals'}</span>
+        <!-- 2. Prerequisites -->
+        <div class="text-xs text-slate-600">
+          <span class="font-semibold text-slate-700">Prerequisite to review first:</span>
+          <span class="text-blue-700 ml-1 font-semibold">${item.prerequisites && item.prerequisites.length > 0 ? item.prerequisites.join(", ") : 'Basic High School Fundamentals'}</span>
         </div>
 
-        <!-- 3. Where to Practise & Practical Hands-on Exercise -->
-        <div class="bg-gradient-to-r from-cyan-950/30 to-emerald-950/20 p-3.5 rounded-lg border border-cyan-500/30 space-y-2 text-xs">
+        <!-- 3. Practical Exercise & Free Resource -->
+        <div class="bg-blue-50/50 p-3.5 rounded-lg border border-blue-200/80 space-y-2 text-xs">
           <div>
-            <span class="font-bold text-emerald-400 block mb-0.5"><i class="fa-solid fa-laptop-code mr-1.5"></i>Practical Hands-On Exercise to Build & Discuss:</span>
-            <p class="text-slate-200 leading-relaxed font-mono-code text-[11px]">${item.practical_exercise}</p>
+            <span class="font-bold text-emerald-700 block mb-0.5"><i class="fa-solid fa-laptop-code mr-1.5"></i>Practical Hands-On Exercise to Build & Discuss:</span>
+            <p class="text-slate-800 leading-relaxed font-mono-code text-[11px]">${item.practical_exercise}</p>
           </div>
           ${freeRes ? `
-            <div class="pt-2 border-t border-cyan-950/60 flex items-center justify-between">
-              <span class="text-[11px] text-slate-400">Verified Free Open Resource: <b>${freeRes.title}</b></span>
-              <a href="${freeRes.url}" target="_blank" rel="noopener noreferrer" class="text-cyan-300 hover:text-cyan-200 font-bold flex items-center gap-1 underline text-[11px]">
+            <div class="pt-2 border-t border-blue-200/60 flex items-center justify-between">
+              <span class="text-[11px] text-slate-600">Verified Free Open Resource: <b class="text-slate-900">${freeRes.title}</b></span>
+              <a href="${freeRes.url}" target="_blank" rel="noopener noreferrer" class="text-blue-700 hover:text-blue-800 font-semibold flex items-center gap-1 underline text-[11px]">
                 Start Learning <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
               </a>
             </div>
@@ -890,18 +982,19 @@ async function submitRecruiterJob(event) {
   };
 
   try {
-    const res = await fetch("/api/employer/submit-job", {
+    const res = await apiFetch("/api/employer/submit-job", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload)
     });
-    const data = await res.json();
-    alert(`Success! Vacancy published for ${payload.company_name}. Students can now see this opening with real-time skill matching.`);
+    if (!res.ok) throw new Error("Failed to publish");
+    await res.json();
+    alert(`Success! Vacancy published to Neon Postgres for ${payload.company_name}. Students can now see this opening with real-time skill matching.`);
     document.getElementById("employerJobForm").reset();
     switchView("jobs");
     searchJobs(1);
   } catch (err) {
-    alert("Error submitting vacancy. Please check required fields.");
+    alert("Error submitting vacancy. Please check required fields and backend connectivity.");
     console.error(err);
   } finally {
     btn.disabled = false;
@@ -919,7 +1012,7 @@ async function loadPlacementReport() {
   if (loc !== "All Locations") params.append("location", loc);
 
   try {
-    const res = await fetch(`/api/placement/report?${params.toString()}`);
+    const res = await apiFetch(`/api/placement/report?${params.toString()}`);
     const data = await res.json();
 
     document.getElementById("placeOpeningsCount").innerText = data.total_active_openings;
@@ -928,10 +1021,10 @@ async function loadPlacementReport() {
     const table = document.getElementById("placementSkillsTable");
     if (table) {
       table.innerHTML = data.skill_demand.map(s => `
-        <tr class="hover:bg-slate-800/40">
-          <td class="p-2 font-bold text-white">${s.skill_name}</td>
-          <td class="p-2 text-cyan-300 font-mono-code">${s.postings_count} openings</td>
-          <td class="p-2 font-bold text-emerald-400 font-mono-code">${s.demand_pct}%</td>
+        <tr class="hover:bg-slate-50 transition">
+          <td class="p-2 font-semibold text-slate-900">${s.skill_name}</td>
+          <td class="p-2 text-blue-600 font-mono-code font-medium">${s.postings_count} openings</td>
+          <td class="p-2 font-bold text-emerald-600 font-mono-code">${s.demand_pct}%</td>
         </tr>
       `).join("") || '<tr><td colspan="3" class="p-4 text-center text-slate-500">No skill demand data for this filter.</td></tr>';
     }
@@ -946,14 +1039,14 @@ function downloadPlacementCsv() {
   const params = new URLSearchParams();
   if (role !== "All Roles") params.append("role", role);
   if (loc !== "All Locations") params.append("location", loc);
-  window.location.href = `/api/placement/export-csv?${params.toString()}`;
+  window.location.href = apiUrl(`/api/placement/export-csv?${params.toString()}`);
 }
 
 // 13. Salary Analysis Estimator
 async function updateSalaryAnalysis(role) {
   try {
     const skillsParam = Array.from(selectedSkills).join(",");
-    const res = await fetch(`/api/salary-estimator?role=${encodeURIComponent(role)}&skills=${encodeURIComponent(skillsParam)}`);
+    const res = await apiFetch(`/api/salary-estimator?role=${encodeURIComponent(role)}&skills=${encodeURIComponent(skillsParam)}`);
     const data = await res.json();
     currentSalaryEstimate = data;
 
@@ -966,28 +1059,28 @@ async function updateSalaryAnalysis(role) {
   }
 }
 
-// 14. Academic Documentation & Viva Defense Guide
+// 14. Academic Documentation & Defense Guide
 async function loadAcademicDocs() {
   try {
-    const res = await fetch("/api/academic-documentation");
+    const res = await apiFetch("/api/academic-documentation");
     const data = await res.json();
 
     document.getElementById("academicAbstract").innerText = data.problem_statement;
 
     const mathContainer = document.getElementById("mathFormulasContainer");
     mathContainer.innerHTML = data.mathematical_models.map(m => `
-      <div class="bg-slate-950/80 p-4 rounded-lg border border-cyan-900/40 space-y-2">
-        <span class="text-xs font-bold text-cyan-300 block">${m.name}</span>
-        <code class="text-[11px] font-mono-code text-emerald-400 block bg-slate-900 p-2 rounded">${m.formula}</code>
-        <p class="text-[11px] text-slate-400">${m.description}</p>
+      <div class="bg-slate-50 p-4 rounded-lg border border-slate-200 space-y-2">
+        <span class="text-xs font-bold text-blue-700 block">${m.name}</span>
+        <code class="text-[11px] font-mono-code text-emerald-700 block bg-white border border-slate-200 p-2 rounded">${m.formula}</code>
+        <p class="text-[11px] text-slate-600">${m.description}</p>
       </div>
     `).join("");
 
     const vivaContainer = document.getElementById("vivaQuestionsContainer");
     vivaContainer.innerHTML = data.viva_questions.map((v, i) => `
-      <div class="bg-slate-950/80 p-4 rounded-lg border border-slate-800 space-y-1.5">
-        <h5 class="text-xs font-bold text-amber-300">Q${i+1}: ${v.q}</h5>
-        <p class="text-xs text-slate-300 leading-relaxed"><b class="text-cyan-400">Model Answer:</b> ${v.a}</p>
+      <div class="bg-slate-50 p-4 rounded-lg border border-slate-200 space-y-1.5">
+        <h5 class="text-xs font-bold text-slate-900">Q${i+1}: ${v.q}</h5>
+        <p class="text-xs text-slate-700 leading-relaxed"><b class="text-blue-700">Technical Answer:</b> ${v.a}</p>
       </div>
     `).join("");
   } catch (err) {
@@ -998,19 +1091,19 @@ async function loadAcademicDocs() {
 // 15. Audit Logs
 async function loadAuditLogs() {
   try {
-    const res = await fetch("/api/audit-logs");
+    const res = await apiFetch("/api/audit-logs");
     const logs = await res.json();
     const tableBody = document.getElementById("auditTableBody");
     if (!tableBody) return;
     tableBody.innerHTML = logs.map(l => `
-      <tr class="hover:bg-slate-800/40">
-        <td class="p-2.5 font-mono-code text-cyan-300">${l.batch_id}</td>
-        <td class="p-2.5 text-slate-400">${l.timestamp}</td>
-        <td class="p-2.5 font-semibold text-white">${l.total_rows_read.toLocaleString()}</td>
-        <td class="p-2.5 font-semibold text-emerald-400">${l.valid_rows_imported.toLocaleString()}</td>
-        <td class="p-2.5 text-amber-400">${l.duplicates_dropped.toLocaleString()}</td>
-        <td class="p-2.5"><span class="bg-emerald-950/60 text-emerald-400 border border-emerald-800 px-2 py-0.5 rounded text-[10px] font-bold">${l.status}</span></td>
-        <td class="p-2.5 text-slate-400 text-[11px]">${l.details}</td>
+      <tr class="hover:bg-slate-50 transition">
+        <td class="p-2.5 font-mono-code text-blue-700 font-semibold">${l.batch_id}</td>
+        <td class="p-2.5 text-slate-500">${l.timestamp}</td>
+        <td class="p-2.5 font-semibold text-slate-900 font-mono-code">${l.total_rows_read.toLocaleString()}</td>
+        <td class="p-2.5 font-semibold text-emerald-600 font-mono-code">${l.valid_rows_imported.toLocaleString()}</td>
+        <td class="p-2.5 text-amber-600 font-mono-code">${l.duplicates_dropped.toLocaleString()}</td>
+        <td class="p-2.5"><span class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded text-[10px] font-bold">${l.status}</span></td>
+        <td class="p-2.5 text-slate-600 text-[11px]">${l.details}</td>
       </tr>
     `).join("");
   } catch (err) {
@@ -1024,7 +1117,7 @@ async function parseResumeSkills() {
   if (!text.trim()) return alert("Please paste resume text or bio excerpt.");
 
   try {
-    const res = await fetch("/api/parse-resume", {
+    const res = await apiFetch("/api/parse-resume", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ resume_text: text })
@@ -1054,7 +1147,7 @@ async function downloadPdf() {
   const name = document.getElementById("candidateName")?.value || "Student Candidate";
   const role = document.getElementById("diagRole")?.value || "Data Analyst";
 
-  const res = await fetch("/api/export-pdf", {
+  const res = await apiFetch("/api/export-pdf", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -1076,7 +1169,7 @@ async function downloadCsv() {
   const name = document.getElementById("candidateName")?.value || "Student Candidate";
   const role = document.getElementById("diagRole")?.value || "Data Analyst";
 
-  const res = await fetch("/api/export-csv", {
+  const res = await apiFetch("/api/export-csv", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -1101,7 +1194,7 @@ async function syncInternshalaJobs() {
   btn.disabled = true;
   icon.classList.add("fa-spin");
   try {
-    const res = await fetch("/api/portals/sync-internshala", { method: "POST" });
+    const res = await apiFetch("/api/portals/sync-internshala", { method: "POST" });
     const data = await res.json();
     alert(data.message || "Internshala startup sync completed!");
     await loadMarketData();
@@ -1120,7 +1213,7 @@ async function syncNaukriJobs() {
   btn.disabled = true;
   icon.classList.add("fa-spin");
   try {
-    const res = await fetch("/api/portals/sync-naukri", { method: "POST" });
+    const res = await apiFetch("/api/portals/sync-naukri", { method: "POST" });
     const data = await res.json();
     alert(data.message || "Naukri enterprise sync completed!");
     await loadMarketData();
@@ -1139,7 +1232,7 @@ async function syncLiveJobs() {
   btn.disabled = true;
   icon.classList.add("fa-spin");
   try {
-    const res = await fetch("/api/sync-realtime", { method: "POST" });
+    const res = await apiFetch("/api/sync-realtime", { method: "POST" });
     const data = await res.json();
     alert(data.message || "Consolidated real-time sync completed!");
     await loadMarketData();
