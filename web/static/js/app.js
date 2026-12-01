@@ -84,27 +84,16 @@ async function resetBackendUrl() {
 }
 
 async function verifyCloudConnection() {
-  const pill = document.getElementById("backendStatusPill");
-  const text = document.getElementById("backendStatusText");
   const sidebarDb = document.getElementById("sidebarDbStatus");
   try {
     const res = await apiFetch("/api/health");
     if (!res.ok) throw new Error("Backend unreachable");
     const data = await res.json();
     const isNeon = Boolean(data.neon_connected);
-    if (text) text.innerText = isNeon ? "Neon Cloud Connected" : `Connected (${data.database_engine || "Online"})`;
-    if (pill) {
-      pill.className = "inline-flex items-center text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 px-3 py-1.5 rounded-full transition";
-    }
     if (sidebarDb) {
       sidebarDb.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> ${isNeon ? "Neon Live" : "Online"}`;
     }
   } catch (err) {
-    const isGitHubPages = window.location.hostname.endsWith("github.io");
-    if (text) text.innerText = isGitHubPages && !API_BASE ? "Connect Render API" : "Backend Offline";
-    if (pill) {
-      pill.className = "inline-flex items-center text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-100 px-3 py-1.5 rounded-full transition";
-    }
     if (sidebarDb) {
       sidebarDb.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span> Offline`;
     }
