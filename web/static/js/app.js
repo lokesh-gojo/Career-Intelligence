@@ -91,11 +91,13 @@ async function verifyCloudConnection() {
     const data = await res.json();
     const isNeon = Boolean(data.neon_connected);
     if (sidebarDb) {
-      sidebarDb.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> ${isNeon ? "Neon Live" : "Online"}`;
+      sidebarDb.className = "text-emerald-700 font-semibold flex items-center gap-1.5";
+      sidebarDb.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> ${isNeon ? "Neon Live" : "Online"}`;
     }
   } catch (err) {
     if (sidebarDb) {
-      sidebarDb.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span> Offline`;
+      sidebarDb.className = "text-amber-700 font-semibold flex items-center gap-1.5";
+      sidebarDb.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Offline`;
     }
   }
 }
