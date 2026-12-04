@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -14,7 +15,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
-    
+
     :root {
       --brand-primary: #2563EB;
       --brand-primary-hover: #1D4ED8;
@@ -25,19 +26,25 @@
       --surface-white: #FFFFFF;
       --border-subtle: #E2E8F0;
     }
-    
-    body { 
-      font-family: 'Inter', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif; 
-      background-color: var(--canvas-bg); 
-      color: #0F172A; 
+
+    body {
+      font-family: 'Inter', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--canvas-bg);
+      color: #0F172A;
       -webkit-font-smoothing: antialiased;
     }
 
-    h1, h2, h3, h4, h5 {
+    h1,
+    h2,
+    h3,
+    h4,
+    h5 {
       font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
     }
 
-    .font-mono-code { font-family: 'JetBrains Mono', monospace; }
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
 
     /* Enterprise Elevated Surface Cards */
     .glass-card {
@@ -47,6 +54,7 @@
       box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.05), 0 1px 2px -1px rgba(15, 23, 42, 0.03);
       transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
+
     .glass-card:hover {
       border-color: #CBD5E1;
       box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.07), 0 2px 4px -2px rgba(15, 23, 42, 0.04);
@@ -58,21 +66,37 @@
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
+
     .btn-primary {
       background-color: #2563EB;
       color: #FFFFFF;
       transition: all 0.15s ease;
     }
+
     .btn-primary:hover {
       background-color: #1D4ED8;
     }
 
     /* Active Sidebar Navigation Link */
     .nav-item-active {
-      background: rgba(37, 99, 235, 0.16);
-      border-left: 3px solid #3B82F6;
-      color: #FFFFFF !important;
+      background-color: #EFF6FF;
+      color: #1D4ED8 !important;
       font-weight: 600;
+      box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.14);
+    }
+
+    .nav-item-active i {
+      color: #2563EB !important;
+    }
+
+    .nav-item-active #trackerBadge {
+      background-color: #DBEAFE;
+      color: #1D4ED8;
+      border-color: #BFDBFE;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
     }
 
     /* Skill Status Badges */
@@ -81,6 +105,7 @@
       border: 1px solid #A7F3D0;
       color: #047857;
     }
+
     .badge-missing {
       background: #FFFBEB;
       border: 1px solid #FDE68A;
@@ -93,6 +118,7 @@
       transition: all 0.15s ease;
       user-select: none;
     }
+
     .skill-chip.selected {
       background: #2563EB;
       border-color: #2563EB;
@@ -101,97 +127,145 @@
     }
 
     /* Custom Scrollbars */
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #F1F5F9; }
-    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 4px; }
-    ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #F1F5F9;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
   </style>
 </head>
+
 <body class="min-h-screen flex bg-slate-50 text-slate-900">
 
   <!-- EXECUTIVE SIDEBAR NAVIGATION -->
-  <aside class="w-64 bg-slate-900 border-r border-slate-800 flex flex-col justify-between hidden md:flex shrink-0 sticky top-0 h-screen z-50 text-slate-300">
-    <div>
+  <aside
+    class="w-64 bg-white border-r border-slate-200/90 flex flex-col justify-between hidden md:flex shrink-0 sticky top-0 h-screen z-50 text-slate-600 select-none">
+    <div class="flex flex-col min-h-0 overflow-y-auto">
       <!-- Enterprise Brand Logo Header -->
-      <div class="h-20 flex items-center px-5 border-b border-slate-800 space-x-3">
-        <div class="relative w-10 h-10 shrink-0 rounded-xl overflow-hidden shadow-md ring-1 ring-white/10">
-          <img src="static/img/brand_logo.png" onerror="this.src='static/img/logo.svg'" alt="Meylo Career Intelligence Logo" class="w-full h-full object-cover">
+      <div class="h-16 flex items-center px-5 border-b border-slate-200/90 gap-3 shrink-0">
+        <div class="relative w-9 h-9 shrink-0 rounded-lg overflow-hidden bg-slate-50 ring-1 ring-slate-200/90 shadow-xs">
+          <img src="static/img/brand_logo.png" onerror="this.src='static/img/logo.svg'"
+            alt="Meylo Career Intelligence Logo" class="w-full h-full object-cover">
         </div>
-        <div>
-          <span class="font-bold text-sm tracking-tight text-white block leading-tight">Meylo Intelligence</span>
-          <span class="text-[10px] text-blue-400 font-semibold tracking-wider uppercase font-mono-code">Enterprise Talent AI</span>
+        <div class="min-w-0">
+          <span class="font-semibold text-[13.5px] tracking-tight text-slate-900 block leading-snug truncate">Meylo Intelligence</span>
+          <span class="text-[11px] text-slate-500 font-medium block leading-tight">Talent Analytics Suite</span>
         </div>
       </div>
 
       <!-- Navigation Links -->
-      <nav class="p-3.5 space-y-1 text-xs font-medium">
-        <button onclick="switchView('market')" id="nav-market" class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800/80 hover:text-white nav-item-active transition">
-          <i class="fa-solid fa-chart-pie w-4 text-center text-blue-400"></i>
-          <span>Market Intelligence</span>
-        </button>
-        <button onclick="switchView('jobs')" id="nav-jobs" class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800/80 hover:text-white transition">
-          <i class="fa-solid fa-briefcase w-4 text-center text-emerald-400"></i>
-          <span>Startup Discovery</span>
-          <span class="ml-auto bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[10px] px-2 py-0.5 rounded-full font-semibold">Freshers</span>
-        </button>
-        <button onclick="switchView('tracker')" id="nav-tracker" class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800/80 hover:text-white transition">
-          <i class="fa-solid fa-list-check w-4 text-center text-sky-400"></i>
-          <span>Application Tracker</span>
-          <span id="trackerBadge" class="ml-auto bg-blue-500/20 text-blue-300 border border-blue-500/30 text-[10px] px-2 py-0.5 rounded-full font-mono-code font-semibold">0</span>
-        </button>
-        <button onclick="switchView('diagnostic')" id="nav-diagnostic" class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800/80 hover:text-white transition">
-          <i class="fa-solid fa-bullseye w-4 text-center text-amber-400"></i>
-          <span>Skill Gap Diagnostic</span>
-        </button>
-        <button onclick="switchView('roadmap')" id="nav-roadmap" class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800/80 hover:text-white transition">
-          <i class="fa-solid fa-graduation-cap w-4 text-center text-teal-400"></i>
-          <span>Learning Roadmap</span>
-        </button>
-        <button onclick="switchView('placement')" id="nav-placement" class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800/80 hover:text-white transition">
-          <i class="fa-solid fa-building-user w-4 text-center text-indigo-400"></i>
-          <span>Recruiter & Placement</span>
-        </button>
-        <button onclick="switchView('academic')" id="nav-academic" class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800/80 hover:text-white transition">
-          <i class="fa-solid fa-book-bookmark w-4 text-center text-rose-400"></i>
-          <span>Project Architecture</span>
-        </button>
-        <button onclick="switchView('reports')" id="nav-reports" class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800/80 hover:text-white transition">
-          <i class="fa-solid fa-file-invoice w-4 text-center text-slate-400"></i>
-          <span>Reports & Audit Logs</span>
-        </button>
+      <nav class="p-3 space-y-5 text-[13px] font-medium">
+        <div>
+          <p class="px-3 mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-slate-400">Market &amp; Roles</p>
+          <div class="space-y-0.5">
+            <button onclick="switchView('market')" id="nav-market"
+              class="group w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 nav-item-active transition-colors">
+              <i class="fa-solid fa-chart-pie w-4 text-center text-slate-400 group-hover:text-slate-600 transition-colors"></i>
+              <span class="truncate">Market Intelligence</span>
+            </button>
+            <button onclick="switchView('jobs')" id="nav-jobs"
+              class="group w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 transition-colors">
+              <i class="fa-solid fa-briefcase w-4 text-center text-slate-400 group-hover:text-slate-600 transition-colors"></i>
+              <span class="truncate">Startup Discovery</span>
+              <span
+                class="ml-auto bg-slate-100 text-slate-600 border border-slate-200/80 text-[10px] px-1.5 py-0.5 rounded-md font-medium">Freshers</span>
+            </button>
+            <button onclick="switchView('tracker')" id="nav-tracker"
+              class="group w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 transition-colors">
+              <i class="fa-solid fa-list-check w-4 text-center text-slate-400 group-hover:text-slate-600 transition-colors"></i>
+              <span class="truncate">Application Tracker</span>
+              <span id="trackerBadge"
+                class="ml-auto bg-slate-100 text-slate-700 border border-slate-200/80 text-[10.5px] px-1.5 py-0.5 rounded-md font-mono-code font-medium tabular-nums">0</span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <p class="px-3 mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-slate-400">Readiness &amp; Talent</p>
+          <div class="space-y-0.5">
+            <button onclick="switchView('diagnostic')" id="nav-diagnostic"
+              class="group w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 transition-colors">
+              <i class="fa-solid fa-bullseye w-4 text-center text-slate-400 group-hover:text-slate-600 transition-colors"></i>
+              <span class="truncate">Skill Gap Diagnostic</span>
+            </button>
+            <button onclick="switchView('roadmap')" id="nav-roadmap"
+              class="group w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 transition-colors">
+              <i class="fa-solid fa-graduation-cap w-4 text-center text-slate-400 group-hover:text-slate-600 transition-colors"></i>
+              <span class="truncate">Learning Roadmap</span>
+            </button>
+            <button onclick="switchView('placement')" id="nav-placement"
+              class="group w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 transition-colors">
+              <i class="fa-solid fa-building-user w-4 text-center text-slate-400 group-hover:text-slate-600 transition-colors"></i>
+              <span class="truncate">Recruiter &amp; Placement</span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <p class="px-3 mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-slate-400">Platform &amp; Governance</p>
+          <div class="space-y-0.5">
+            <button onclick="switchView('academic')" id="nav-academic"
+              class="group w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 transition-colors">
+              <i class="fa-solid fa-book-bookmark w-4 text-center text-slate-400 group-hover:text-slate-600 transition-colors"></i>
+              <span class="truncate">Project Architecture</span>
+            </button>
+            <button onclick="switchView('reports')" id="nav-reports"
+              class="group w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 transition-colors">
+              <i class="fa-solid fa-file-invoice w-4 text-center text-slate-400 group-hover:text-slate-600 transition-colors"></i>
+              <span class="truncate">Reports &amp; Audit Logs</span>
+            </button>
+          </div>
+        </div>
       </nav>
     </div>
 
     <!-- Live Neon Cloud Status & Data Sync Controls -->
-    <div class="p-4 border-t border-slate-800 space-y-2.5">
-      <div class="bg-slate-800/70 p-2.5 rounded-lg border border-slate-700/80 text-[11px] text-slate-300 space-y-1.5">
+    <div class="p-3.5 border-t border-slate-200/90 space-y-2.5 bg-slate-50/60 shrink-0">
+      <div class="bg-white px-3 py-2 rounded-lg border border-slate-200/90 text-[11px] text-slate-600 space-y-1">
         <div class="flex items-center justify-between">
-          <span class="text-slate-400">Cloud Database:</span>
-          <span id="sidebarDbStatus" class="text-emerald-400 font-semibold flex items-center gap-1.5">
-            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Neon Live
+          <span class="text-slate-500">Cloud Database</span>
+          <span id="sidebarDbStatus" class="text-emerald-700 font-semibold flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Neon Live
           </span>
         </div>
         <div class="flex items-center justify-between">
-          <span class="text-slate-400">Query Latency:</span>
-          <span class="text-blue-300 font-mono-code font-semibold" id="sidebarSla">-- ms</span>
+          <span class="text-slate-500">Query Latency</span>
+          <span class="text-slate-800 font-mono-code font-medium tabular-nums" id="sidebarSla">-- ms</span>
         </div>
       </div>
-      
-      <!-- Direct Portal Sync Buttons -->
-      <button onclick="syncInternshalaJobs()" id="syncInternshalaBtn" class="w-full flex items-center justify-center space-x-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold py-2 px-3 rounded-lg shadow-sm transition">
-        <i class="fa-solid fa-rocket text-[11px]" id="syncInternshalaIcon"></i>
-        <span>Sync Internshala (Startups)</span>
-      </button>
 
-      <button onclick="syncNaukriJobs()" id="syncNaukriBtn" class="w-full flex items-center justify-center space-x-2 bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 text-xs font-semibold py-2 px-3 rounded-lg transition">
-        <i class="fa-solid fa-building text-emerald-400 text-[11px]" id="syncNaukriIcon"></i>
-        <span>Sync Company ATS (Live)</span>
-      </button>
-
-      <button onclick="syncLiveJobs()" id="syncBtn" class="w-full flex items-center justify-center space-x-2 bg-slate-800/50 hover:bg-slate-800 text-slate-300 border border-slate-700/70 text-xs font-medium py-1.5 px-3 rounded-lg transition">
-        <i class="fa-solid fa-arrows-rotate text-blue-400 text-[11px]" id="syncIcon"></i>
+      <!-- Direct Portal Sync Controls -->
+      <button onclick="syncLiveJobs()" id="syncBtn"
+        class="w-full flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium py-2 px-3 rounded-lg transition shadow-xs">
+        <i class="fa-solid fa-arrows-rotate text-[11px]" id="syncIcon"></i>
         <span>Sync Live Job Feeds</span>
       </button>
+
+      <div class="grid grid-cols-2 gap-1.5">
+        <button onclick="syncInternshalaJobs()" id="syncInternshalaBtn"
+          class="flex items-center justify-center gap-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-medium py-1.5 px-2 rounded-lg transition">
+          <i class="fa-solid fa-rocket text-slate-500 text-[10px]" id="syncInternshalaIcon"></i>
+          <span>Internshala</span>
+        </button>
+
+        <button onclick="syncNaukriJobs()" id="syncNaukriBtn"
+          class="flex items-center justify-center gap-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-medium py-1.5 px-2 rounded-lg transition">
+          <i class="fa-solid fa-building text-slate-500 text-[10px]" id="syncNaukriIcon"></i>
+          <span>Company ATS</span>
+        </button>
+      </div>
     </div>
   </aside>
 
@@ -199,22 +273,25 @@
   <div class="flex-1 flex flex-col min-w-0 overflow-y-auto">
 
     <!-- TOP HEADER BAR -->
-    <header class="h-20 border-b border-slate-200 bg-white/95 sticky top-0 z-40 backdrop-blur-md flex items-center justify-between px-6">
-      <div class="flex items-center space-x-3">
-        <div class="md:hidden w-9 h-9 rounded-lg overflow-hidden shrink-0 border border-slate-200 shadow-sm">
-          <img src="static/img/brand_logo.png" onerror="this.src='static/img/logo.svg'" alt="Meylo Logo" class="w-full h-full object-cover">
+    <header
+      class="h-16 border-b border-slate-200/90 bg-white/95 sticky top-0 z-40 backdrop-blur-md flex items-center justify-between px-6 shrink-0">
+      <div class="flex items-center gap-3">
+        <div class="md:hidden w-8 h-8 rounded-lg overflow-hidden shrink-0 border border-slate-200 shadow-xs">
+          <img src="static/img/brand_logo.png" onerror="this.src='static/img/logo.svg'" alt="Meylo Logo"
+            class="w-full h-full object-cover">
         </div>
         <div>
-          <h2 id="viewTitle" class="font-bold text-base text-slate-900 flex items-center gap-2">
+          <h2 id="viewTitle" class="font-semibold text-[15px] tracking-tight text-slate-900 flex items-center gap-2">
             Job Market Intelligence
           </h2>
-          <span id="viewBreadcrumb" class="text-xs text-slate-500">Descriptive Analytics & Market Trends</span>
+          <span id="viewBreadcrumb" class="text-[11.5px] text-slate-500">Descriptive Analytics &amp; Market Trends</span>
         </div>
       </div>
 
       <div class="flex items-center space-x-2.5">
-        <button onclick="downloadPdf()" class="bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold px-3.5 py-1.5 rounded-lg border border-slate-300 transition flex items-center gap-1.5 shadow-sm">
-          <i class="fa-solid fa-file-pdf text-rose-600"></i>
+        <button onclick="downloadPdf()"
+          class="bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium px-3 py-1.5 rounded-lg border border-slate-200 transition flex items-center gap-1.5 shadow-xs">
+          <i class="fa-solid fa-file-pdf text-slate-500"></i>
           <span>Export PDF</span>
         </button>
       </div>
@@ -227,42 +304,48 @@
       <section class="grid grid-cols-2 md:grid-cols-5 gap-4">
         <div class="glass-card p-4 relative overflow-hidden">
           <div class="flex items-center justify-between">
-            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Active Postings</span>
-            <span class="w-7 h-7 rounded-md bg-blue-50 text-blue-600 flex items-center justify-center text-xs"><i class="fa-solid fa-database"></i></span>
+            <span class="text-[11px] font-medium uppercase tracking-wider text-slate-500">Active Postings</span>
+            <span class="w-6 h-6 rounded-md bg-slate-100 text-slate-500 flex items-center justify-center text-[11px]"><i
+                class="fa-solid fa-database"></i></span>
           </div>
-          <h3 class="text-2xl font-extrabold text-slate-900 mt-1.5 font-mono-code" id="kpiJobs">--</h3>
-          <span class="text-[11px] text-emerald-600 mt-1 block font-medium"><i class="fa-solid fa-circle-check mr-1"></i>Verified in Neon Postgres</span>
+          <h3 class="text-2xl font-bold tracking-tight text-slate-900 mt-2 font-mono-code tabular-nums" id="kpiJobs">--</h3>
+          <span class="text-[11px] text-emerald-700 mt-1 block font-medium"><i
+              class="fa-solid fa-circle-check mr-1 text-emerald-600"></i>Verified in Neon Postgres</span>
         </div>
         <div class="glass-card p-4 relative overflow-hidden">
           <div class="flex items-center justify-between">
-            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Hiring Employers</span>
-            <span class="w-7 h-7 rounded-md bg-indigo-50 text-indigo-600 flex items-center justify-center text-xs"><i class="fa-solid fa-building"></i></span>
+            <span class="text-[11px] font-medium uppercase tracking-wider text-slate-500">Hiring Employers</span>
+            <span class="w-6 h-6 rounded-md bg-slate-100 text-slate-500 flex items-center justify-center text-[11px]"><i
+                class="fa-solid fa-building"></i></span>
           </div>
-          <h3 class="text-2xl font-extrabold text-slate-900 mt-1.5 font-mono-code" id="kpiCompanies">--</h3>
-          <span class="text-[11px] text-slate-500 mt-1 block">Startups & Enterprises</span>
+          <h3 class="text-2xl font-bold tracking-tight text-slate-900 mt-2 font-mono-code tabular-nums" id="kpiCompanies">--</h3>
+          <span class="text-[11px] text-slate-500 mt-1 block">Startups &amp; Enterprises</span>
         </div>
         <div class="glass-card p-4 relative overflow-hidden">
           <div class="flex items-center justify-between">
-            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Standardized Roles</span>
-            <span class="w-7 h-7 rounded-md bg-slate-100 text-slate-600 flex items-center justify-center text-xs"><i class="fa-solid fa-layer-group"></i></span>
+            <span class="text-[11px] font-medium uppercase tracking-wider text-slate-500">Standardized Roles</span>
+            <span class="w-6 h-6 rounded-md bg-slate-100 text-slate-500 flex items-center justify-center text-[11px]"><i
+                class="fa-solid fa-layer-group"></i></span>
           </div>
-          <h3 class="text-2xl font-extrabold text-slate-900 mt-1.5 font-mono-code" id="kpiRoles">--</h3>
-          <span class="text-[11px] text-slate-500 mt-1 block">Data, BI & Software</span>
+          <h3 class="text-2xl font-bold tracking-tight text-slate-900 mt-2 font-mono-code tabular-nums" id="kpiRoles">--</h3>
+          <span class="text-[11px] text-slate-500 mt-1 block">Data, BI &amp; Software</span>
         </div>
         <div class="glass-card p-4 relative overflow-hidden">
           <div class="flex items-center justify-between">
-            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Average Offered CTC</span>
-            <span class="w-7 h-7 rounded-md bg-blue-50 text-blue-600 flex items-center justify-center text-xs"><i class="fa-solid fa-indian-rupee-sign"></i></span>
+            <span class="text-[11px] font-medium uppercase tracking-wider text-slate-500">Average Offered CTC</span>
+            <span class="w-6 h-6 rounded-md bg-slate-100 text-slate-500 flex items-center justify-center text-[11px]"><i
+                class="fa-solid fa-indian-rupee-sign"></i></span>
           </div>
-          <h3 class="text-2xl font-extrabold text-blue-600 mt-1.5 font-mono-code" id="kpiSalary">-- LPA</h3>
+          <h3 class="text-2xl font-bold tracking-tight text-slate-900 mt-2 font-mono-code tabular-nums" id="kpiSalary">-- LPA</h3>
           <span class="text-[11px] text-slate-500 mt-1 block">Disclosed Market Median</span>
         </div>
         <div class="glass-card p-4 col-span-2 md:col-span-1 relative overflow-hidden">
           <div class="flex items-center justify-between">
-            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Salary Disclosure</span>
-            <span class="w-7 h-7 rounded-md bg-emerald-50 text-emerald-600 flex items-center justify-center text-xs"><i class="fa-solid fa-percent"></i></span>
+            <span class="text-[11px] font-medium uppercase tracking-wider text-slate-500">Salary Disclosure</span>
+            <span class="w-6 h-6 rounded-md bg-slate-100 text-slate-500 flex items-center justify-center text-[11px]"><i
+                class="fa-solid fa-percent"></i></span>
           </div>
-          <h3 class="text-2xl font-extrabold text-emerald-600 mt-1.5 font-mono-code" id="kpiDisclosure">-- %</h3>
+          <h3 class="text-2xl font-bold tracking-tight text-emerald-700 mt-2 font-mono-code tabular-nums" id="kpiDisclosure">-- %</h3>
           <span class="text-[11px] text-slate-500 mt-1 block">Transparent Listings</span>
         </div>
       </section>
@@ -275,20 +358,31 @@
         <div class="glass-card p-4 bg-gradient-to-r from-blue-50/80 via-white to-slate-50 border-blue-200/80">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-2.5">
             <span class="text-xs font-bold text-slate-800 flex items-center gap-2">
-              <i class="fa-solid fa-map-location-dot text-blue-600"></i> Primary Focus: Coimbatore, Chennai & Bengaluru Startup Tech Corridors
+              <i class="fa-solid fa-map-location-dot text-blue-600"></i> Primary Focus: Coimbatore, Chennai & Bengaluru
+              Startup Tech Corridors
             </span>
-            <span class="text-[10px] bg-blue-100 text-blue-700 font-semibold px-2.5 py-0.5 rounded-full font-mono-code">Fresher & Early-Career Openings</span>
+            <span
+              class="text-[10px] bg-blue-100 text-blue-700 font-semibold px-2.5 py-0.5 rounded-full font-mono-code">Fresher
+              & Early-Career Openings</span>
           </div>
           <div class="flex flex-wrap gap-2 text-xs">
-            <button onclick="filterByQuickLocation('All Locations')" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-medium transition shadow-sm">All Locations</button>
-            <button onclick="filterByQuickLocation('Coimbatore')" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold transition flex items-center gap-1.5">
-              <i class="fa-solid fa-building text-emerald-600 text-[10px]"></i> Coimbatore Startups (Kovai.co, Skava, Payoda, Agilysys)
+            <button onclick="filterByQuickLocation('All Locations')"
+              class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-medium transition shadow-sm">All
+              Locations</button>
+            <button onclick="filterByQuickLocation('Coimbatore')"
+              class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold transition flex items-center gap-1.5">
+              <i class="fa-solid fa-building text-emerald-600 text-[10px]"></i> Coimbatore Startups (Kovai.co, Skava,
+              Payoda, Agilysys)
             </button>
-            <button onclick="filterByQuickLocation('Chennai')" class="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 font-semibold transition flex items-center gap-1.5">
-              <i class="fa-solid fa-city text-blue-600 text-[10px]"></i> Chennai Startups (Kissflow, Chargebee, Guvi, Mad Street Den)
+            <button onclick="filterByQuickLocation('Chennai')"
+              class="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 font-semibold transition flex items-center gap-1.5">
+              <i class="fa-solid fa-city text-blue-600 text-[10px]"></i> Chennai Startups (Kissflow, Chargebee, Guvi,
+              Mad Street Den)
             </button>
-            <button onclick="filterByQuickLocation('Bengaluru')" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-semibold transition flex items-center gap-1.5">
-              <i class="fa-solid fa-microchip text-indigo-600 text-[10px]"></i> Bengaluru Tech (Hasura, Razorpay, Postman, Rapido, Groww)
+            <button onclick="filterByQuickLocation('Bengaluru')"
+              class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-semibold transition flex items-center gap-1.5">
+              <i class="fa-solid fa-microchip text-indigo-600 text-[10px]"></i> Bengaluru Tech (Hasura, Razorpay,
+              Postman, Rapido, Groww)
             </button>
           </div>
         </div>
@@ -297,19 +391,22 @@
         <div class="glass-card p-4 flex flex-wrap items-center gap-4">
           <div class="flex-1 min-w-[200px]">
             <label class="text-xs font-semibold text-slate-700 block mb-1">Benchmark Role</label>
-            <select id="filterRole" onchange="loadMarketData()" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15">
+            <select id="filterRole" onchange="loadMarketData()"
+              class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15">
               <option value="All Roles">All Roles</option>
             </select>
           </div>
           <div class="flex-1 min-w-[200px]">
             <label class="text-xs font-semibold text-slate-700 block mb-1">Tech Hub / Location</label>
-            <select id="filterLocation" onchange="loadMarketData()" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15">
+            <select id="filterLocation" onchange="loadMarketData()"
+              class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15">
               <option value="All Locations">All Locations</option>
             </select>
           </div>
           <div class="flex-1 min-w-[200px]">
             <label class="text-xs font-semibold text-slate-700 block mb-1">Data Source</label>
-            <select id="filterSource" onchange="loadMarketData()" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15">
+            <select id="filterSource" onchange="loadMarketData()"
+              class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15">
               <option value="All Sources (Real-World & Live)">All Sources (Real-World & Live)</option>
             </select>
           </div>
@@ -321,13 +418,18 @@
             <div class="flex justify-between items-center mb-3">
               <div>
                 <h4 class="font-bold text-sm text-slate-900">Empirical Skill Demand Frequency</h4>
-                <p class="text-[11px] text-slate-500">Click any skill bar to inspect underlying verified openings & apply directly</p>
+                <p class="text-[11px] text-slate-500">Click any skill bar to inspect underlying verified openings &
+                  apply directly</p>
               </div>
-              <span class="text-[10px] bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-0.5 rounded-full font-semibold">Interactive Drilldown</span>
+              <span
+                class="text-[10px] bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-0.5 rounded-full font-semibold">Interactive
+                Drilldown</span>
             </div>
             <div class="h-72 cursor-pointer"><canvas id="skillsChart"></canvas></div>
             <div class="mt-2.5 text-center">
-              <span class="text-[11px] text-slate-500 font-medium"><i class="fa-solid fa-arrow-pointer text-blue-600 mr-1"></i> Click any bar to view the exact job openings behind the demand metric</span>
+              <span class="text-[11px] text-slate-500 font-medium"><i
+                  class="fa-solid fa-arrow-pointer text-blue-600 mr-1"></i> Click any bar to view the exact job openings
+                behind the demand metric</span>
             </div>
           </div>
 
@@ -349,7 +451,11 @@
             <div class="overflow-x-auto">
               <table class="w-full text-left text-xs text-slate-700">
                 <thead class="bg-slate-50 uppercase font-semibold text-slate-500 border-b border-slate-200">
-                  <tr><th class="p-2.5">Tech Hub</th><th class="p-2.5">Openings</th><th class="p-2.5">Avg Offered CTC</th></tr>
+                  <tr>
+                    <th class="p-2.5">Tech Hub</th>
+                    <th class="p-2.5">Openings</th>
+                    <th class="p-2.5">Avg Offered CTC</th>
+                  </tr>
                 </thead>
                 <tbody id="locationTableBody" class="divide-y divide-slate-100"></tbody>
               </table>
@@ -363,7 +469,12 @@
             <div class="overflow-x-auto">
               <table class="w-full text-left text-xs text-slate-700">
                 <thead class="bg-slate-50 uppercase font-semibold text-slate-500 border-b border-slate-200">
-                  <tr><th class="p-2.5">Company</th><th class="p-2.5">Sector</th><th class="p-2.5">Openings</th><th class="p-2.5">Avg CTC</th></tr>
+                  <tr>
+                    <th class="p-2.5">Company</th>
+                    <th class="p-2.5">Sector</th>
+                    <th class="p-2.5">Openings</th>
+                    <th class="p-2.5">Avg CTC</th>
+                  </tr>
                 </thead>
                 <tbody id="companyTableBody" class="divide-y divide-slate-100"></tbody>
               </table>
@@ -387,13 +498,16 @@
             </div>
             <!-- Experience Tier Quick Filter Pills -->
             <div class="flex flex-wrap gap-2 text-xs">
-              <button onclick="filterByExpTier('All Tiers')" id="tier-all" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 border border-slate-300 font-semibold transition">
+              <button onclick="filterByExpTier('All Tiers')" id="tier-all"
+                class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 border border-slate-300 font-semibold transition">
                 All Levels
               </button>
-              <button onclick="filterByExpTier('Fresher / Entry')" id="tier-fresher" class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold transition flex items-center gap-1.5">
+              <button onclick="filterByExpTier('Fresher / Entry')" id="tier-fresher"
+                class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold transition flex items-center gap-1.5">
                 <i class="fa-solid fa-seedling text-emerald-600 text-[10px]"></i> Fresher / 0-1 Yrs
               </button>
-              <button onclick="filterByExpTier('Internship')" id="tier-intern" class="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-800 border border-blue-200 font-semibold transition flex items-center gap-1.5">
+              <button onclick="filterByExpTier('Internship')" id="tier-intern"
+                class="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-800 border border-blue-200 font-semibold transition flex items-center gap-1.5">
                 <i class="fa-solid fa-laptop-code text-blue-600 text-[10px]"></i> Internships (2025-2026 Batch)
               </button>
             </div>
@@ -402,24 +516,41 @@
           <!-- City & Role Quick Filters -->
           <div class="flex flex-wrap items-center gap-2 text-xs">
             <span class="text-slate-500 font-semibold mr-1">City Hubs:</span>
-            <button onclick="filterJobsByCity('')" class="px-2.5 py-1 rounded-md bg-white text-slate-700 hover:bg-slate-100 border border-slate-300">All Cities</button>
-            <button onclick="filterJobsByCity('Coimbatore')" class="px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 font-medium">Coimbatore Startups</button>
-            <button onclick="filterJobsByCity('Chennai')" class="px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 font-medium">Chennai Startups</button>
-            <button onclick="filterJobsByCity('Bengaluru')" class="px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 font-medium">Bengaluru Startups</button>
-            
+            <button onclick="filterJobsByCity('')"
+              class="px-2.5 py-1 rounded-md bg-white text-slate-700 hover:bg-slate-100 border border-slate-300">All
+              Cities</button>
+            <button onclick="filterJobsByCity('Coimbatore')"
+              class="px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 font-medium">Coimbatore
+              Startups</button>
+            <button onclick="filterJobsByCity('Chennai')"
+              class="px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 font-medium">Chennai
+              Startups</button>
+            <button onclick="filterJobsByCity('Bengaluru')"
+              class="px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 font-medium">Bengaluru
+              Startups</button>
+
             <span class="text-slate-500 font-semibold ml-4 mr-1">Target Roles:</span>
-            <button onclick="filterJobsByRole('Data Analyst')" class="px-2.5 py-1 rounded-md bg-slate-100 text-slate-800 border border-slate-200 hover:bg-slate-200 font-medium">Data Analyst</button>
-            <button onclick="filterJobsByRole('Business Intelligence Analyst')" class="px-2.5 py-1 rounded-md bg-slate-100 text-slate-800 border border-slate-200 hover:bg-slate-200 font-medium">BI Analyst</button>
-            <button onclick="filterJobsByRole('Python Developer')" class="px-2.5 py-1 rounded-md bg-slate-100 text-slate-800 border border-slate-200 hover:bg-slate-200 font-medium">Python Developer</button>
+            <button onclick="filterJobsByRole('Data Analyst')"
+              class="px-2.5 py-1 rounded-md bg-slate-100 text-slate-800 border border-slate-200 hover:bg-slate-200 font-medium">Data
+              Analyst</button>
+            <button onclick="filterJobsByRole('Business Intelligence Analyst')"
+              class="px-2.5 py-1 rounded-md bg-slate-100 text-slate-800 border border-slate-200 hover:bg-slate-200 font-medium">BI
+              Analyst</button>
+            <button onclick="filterJobsByRole('Python Developer')"
+              class="px-2.5 py-1 rounded-md bg-slate-100 text-slate-800 border border-slate-200 hover:bg-slate-200 font-medium">Python
+              Developer</button>
           </div>
 
           <!-- Search Input Bar -->
           <div class="flex flex-wrap gap-3 pt-1">
             <div class="flex-1 min-w-[280px] relative">
               <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400 text-xs"></i>
-              <input type="text" id="jobSearchInput" onkeyup="debounceJobSearch()" placeholder="Search startup jobs by title, company, or skills (e.g. Kovai.co, Kissflow, SQL, Python, Excel)..." class="w-full bg-white border border-slate-300 rounded-lg pl-9 pr-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15">
+              <input type="text" id="jobSearchInput" onkeyup="debounceJobSearch()"
+                placeholder="Search startup jobs by title, company, or skills (e.g. Kovai.co, Kissflow, SQL, Python, Excel)..."
+                class="w-full bg-white border border-slate-300 rounded-lg pl-9 pr-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15">
             </div>
-            <button onclick="searchJobs(1)" class="btn-primary text-xs font-semibold px-4 py-2 rounded-lg shadow-sm flex items-center gap-2">
+            <button onclick="searchJobs(1)"
+              class="btn-primary text-xs font-semibold px-4 py-2 rounded-lg shadow-sm flex items-center gap-2">
               <i class="fa-solid fa-filter"></i> Search Openings
             </button>
           </div>
@@ -435,9 +566,11 @@
 
         <!-- Pagination -->
         <div class="flex items-center justify-between glass-card p-3 text-xs text-slate-600">
-          <button onclick="prevJobPage()" id="btnPrevPage" class="px-3.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-medium disabled:opacity-40">Previous</button>
+          <button onclick="prevJobPage()" id="btnPrevPage"
+            class="px-3.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-medium disabled:opacity-40">Previous</button>
           <span id="pageIndicator" class="font-mono-code font-semibold text-slate-900">Page 1 of 1</span>
-          <button onclick="nextJobPage()" id="btnNextPage" class="px-3.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-medium disabled:opacity-40">Next</button>
+          <button onclick="nextJobPage()" id="btnNextPage"
+            class="px-3.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-medium disabled:opacity-40">Next</button>
         </div>
       </div>
 
@@ -451,9 +584,11 @@
               <h4 class="font-bold text-base text-slate-900 flex items-center gap-2">
                 <i class="fa-solid fa-list-check text-blue-600"></i> Student Application Lifecycle Tracker
               </h4>
-              <p class="text-xs text-slate-500">Track and manage your applications from Saved to Offer with persistent Neon Postgres milestones.</p>
+              <p class="text-xs text-slate-500">Track and manage your applications from Saved to Offer with persistent
+                Neon Postgres milestones.</p>
             </div>
-            <button onclick="loadMyApplications()" class="text-xs bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 px-3 py-1.5 rounded-lg font-semibold transition flex items-center gap-1.5 shadow-sm">
+            <button onclick="loadMyApplications()"
+              class="text-xs bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 px-3 py-1.5 rounded-lg font-semibold transition flex items-center gap-1.5 shadow-sm">
               <i class="fa-solid fa-arrows-rotate text-blue-600"></i> Refresh Tracker
             </button>
           </div>
@@ -498,13 +633,19 @@
               <h4 class="font-bold text-sm text-slate-900 flex items-center gap-2">
                 <i class="fa-solid fa-wand-magic-sparkles text-blue-600"></i> Automated Resume Skill Extractor
               </h4>
-              <p class="text-[11px] text-slate-500">Paste your resume, bio, or skills summary to automatically map canonical competencies</p>
+              <p class="text-[11px] text-slate-500">Paste your resume, bio, or skills summary to automatically map
+                canonical competencies</p>
             </div>
-            <button onclick="loadSampleResume()" class="text-xs bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-3 py-1 rounded-md font-semibold transition">Load Sample Student Bio</button>
+            <button onclick="loadSampleResume()"
+              class="text-xs bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-3 py-1 rounded-md font-semibold transition">Load
+              Sample Student Bio</button>
           </div>
           <div class="flex gap-2">
-            <textarea id="resumeInput" rows="2" placeholder="Paste resume excerpt (e.g. 'Fresher from Coimbatore skilled in Python, SQL, Excel with projects in customer cohort analysis...')" class="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs text-slate-900 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"></textarea>
-            <button onclick="parseResumeSkills()" class="btn-primary text-xs font-semibold px-4 rounded-lg transition shrink-0 flex items-center gap-1.5 shadow-sm">
+            <textarea id="resumeInput" rows="2"
+              placeholder="Paste resume excerpt (e.g. 'Fresher from Coimbatore skilled in Python, SQL, Excel with projects in customer cohort analysis...')"
+              class="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs text-slate-900 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"></textarea>
+            <button onclick="parseResumeSkills()"
+              class="btn-primary text-xs font-semibold px-4 rounded-lg transition shrink-0 flex items-center gap-1.5 shadow-sm">
               <i class="fa-solid fa-bolt"></i> Extract Skills
             </button>
           </div>
@@ -515,11 +656,13 @@
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
             <div>
               <label class="text-xs font-semibold text-slate-700 block mb-1">Target Benchmark Role</label>
-              <select id="diagRole" onchange="runDiagnostic()" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-600"></select>
+              <select id="diagRole" onchange="runDiagnostic()"
+                class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-600"></select>
             </div>
             <div>
               <label class="text-xs font-semibold text-slate-700 block mb-1">Evaluation Scope</label>
-              <select id="diagMode" onchange="runDiagnostic()" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-600">
+              <select id="diagMode" onchange="runDiagnostic()"
+                class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-600">
                 <option value="core">Core Benchmark Requirements (Essential)</option>
                 <option value="comprehensive">Comprehensive Market Demand (&gt;=15% Jobs)</option>
               </select>
@@ -527,16 +670,22 @@
             <div>
               <label class="text-xs font-semibold text-slate-700 block mb-1">Quick Profile Presets</label>
               <div class="flex flex-wrap gap-2">
-                <button onclick="setPreset(['Python', 'SQL', 'Excel'])" class="text-xs bg-blue-50 hover:bg-blue-100 px-2.5 py-1.5 rounded-md text-blue-700 border border-blue-200 font-semibold transition">Fresher (Python/SQL/Excel)</button>
-                <button onclick="setPreset(['Power BI', 'SQL', 'Tableau', 'DAX', 'Excel'])" class="text-xs bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1.5 rounded-md text-emerald-700 border border-emerald-200 font-semibold transition">BI Specialist</button>
-                <button onclick="setPreset([])" class="text-xs bg-rose-50 hover:bg-rose-100 px-2.5 py-1.5 rounded-md text-rose-700 border border-rose-200 font-semibold">Clear</button>
+                <button onclick="setPreset(['Python', 'SQL', 'Excel'])"
+                  class="text-xs bg-blue-50 hover:bg-blue-100 px-2.5 py-1.5 rounded-md text-blue-700 border border-blue-200 font-semibold transition">Fresher
+                  (Python/SQL/Excel)</button>
+                <button onclick="setPreset(['Power BI', 'SQL', 'Tableau', 'DAX', 'Excel'])"
+                  class="text-xs bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1.5 rounded-md text-emerald-700 border border-emerald-200 font-semibold transition">BI
+                  Specialist</button>
+                <button onclick="setPreset([])"
+                  class="text-xs bg-rose-50 hover:bg-rose-100 px-2.5 py-1.5 rounded-md text-rose-700 border border-rose-200 font-semibold">Clear</button>
               </div>
             </div>
           </div>
 
           <!-- Interactive Skill Cloud -->
           <div class="mt-4 pt-4 border-t border-slate-200">
-            <label class="text-xs font-semibold text-slate-700 block mb-2">Select skills in your candidate profile:</label>
+            <label class="text-xs font-semibold text-slate-700 block mb-2">Select skills in your candidate
+              profile:</label>
             <div id="skillsCloud" class="flex flex-wrap gap-2"></div>
           </div>
         </div>
@@ -545,13 +694,16 @@
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
           <!-- Score Meter -->
           <div class="glass-card p-6 text-center flex flex-col justify-center items-center">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-blue-600">Role-Level Benchmark Coverage</span>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-blue-600">Role-Level Benchmark
+              Coverage</span>
             <div class="my-3">
               <span id="scoreText" class="text-5xl font-extrabold text-slate-900 font-mono-code">0%</span>
             </div>
             <p id="scoreSub" class="text-xs text-slate-500">0 of 0 required skills matched</p>
             <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden mt-4 border border-slate-200">
-              <div id="scoreBar" class="bg-gradient-to-r from-blue-600 to-emerald-500 h-full transition-all duration-500" style="width: 0%"></div>
+              <div id="scoreBar"
+                class="bg-gradient-to-r from-blue-600 to-emerald-500 h-full transition-all duration-500"
+                style="width: 0%"></div>
             </div>
           </div>
 
@@ -565,7 +717,8 @@
             </div>
             <div class="glass-card p-4 border-amber-200">
               <h5 class="text-xs font-bold uppercase tracking-wider text-amber-700 mb-2 flex items-center gap-1.5">
-                <i class="fa-solid fa-triangle-exclamation"></i> Missing Skills to Acquire (<span id="missingCount">0</span>)
+                <i class="fa-solid fa-triangle-exclamation"></i> Missing Skills to Acquire (<span
+                  id="missingCount">0</span>)
               </h5>
               <div id="missingBadges" class="flex flex-wrap gap-2"></div>
             </div>
@@ -573,7 +726,8 @@
         </div>
 
         <!-- Salary Uplift Potential Card -->
-        <div class="glass-card p-5 bg-gradient-to-r from-blue-50/70 to-emerald-50/70 border-blue-200 flex flex-wrap items-center justify-between gap-4">
+        <div
+          class="glass-card p-5 bg-gradient-to-r from-blue-50/70 to-emerald-50/70 border-blue-200 flex flex-wrap items-center justify-between gap-4">
           <div>
             <h4 class="font-bold text-sm text-slate-900 flex items-center gap-2">
               <i class="fa-solid fa-money-bill-trend-up text-emerald-600"></i> Career Salary Potential Analysis
@@ -591,7 +745,9 @@
               <span class="text-[10px] text-emerald-700 uppercase font-semibold">Post-Roadmap Potential</span>
               <p class="text-2xl font-extrabold text-emerald-600 font-mono-code" id="potentialEstSal">-- LPA</p>
             </div>
-            <div class="bg-emerald-100 text-emerald-800 font-bold px-3 py-1.5 rounded-lg border border-emerald-300 text-xs font-mono-code" id="upliftBadge">
+            <div
+              class="bg-emerald-100 text-emerald-800 font-bold px-3 py-1.5 rounded-lg border border-emerald-300 text-xs font-mono-code"
+              id="upliftBadge">
               +0% Uplift
             </div>
           </div>
@@ -600,11 +756,17 @@
         <!-- Cross-Role Comparison -->
         <div class="glass-card p-5">
           <h4 class="font-bold text-sm text-slate-900 mb-1">Transferable Readiness Across Alternative Career Roles</h4>
-          <p class="text-xs text-slate-500 mb-3">Compare your current competency profile against related market roles:</p>
+          <p class="text-xs text-slate-500 mb-3">Compare your current competency profile against related market roles:
+          </p>
           <div class="overflow-x-auto">
             <table class="w-full text-left text-xs text-slate-700">
               <thead class="bg-slate-50 uppercase font-semibold text-slate-500 border-b border-slate-200">
-                <tr><th class="p-2.5">Alternative Role</th><th class="p-2.5">Skill Match</th><th class="p-2.5">Matched</th><th class="p-2.5">Total Required</th></tr>
+                <tr>
+                  <th class="p-2.5">Alternative Role</th>
+                  <th class="p-2.5">Skill Match</th>
+                  <th class="p-2.5">Matched</th>
+                  <th class="p-2.5">Total Required</th>
+                </tr>
               </thead>
               <tbody id="crossRoleTableBody" class="divide-y divide-slate-100"></tbody>
             </table>
@@ -618,13 +780,16 @@
       <div id="view-roadmap" class="hidden space-y-6">
         <div class="glass-card p-5 flex flex-wrap justify-between items-center gap-4">
           <div>
-            <h4 class="font-bold text-base text-slate-900" id="roadmapHeader">Personalized Actionable Learning Roadmap</h4>
-            <p class="text-xs text-slate-500">Skills are prioritized by employer demand in your saved openings and prerequisite sequence.</p>
+            <h4 class="font-bold text-base text-slate-900" id="roadmapHeader">Personalized Actionable Learning Roadmap
+            </h4>
+            <p class="text-xs text-slate-500">Skills are prioritized by employer demand in your saved openings and
+              prerequisite sequence.</p>
           </div>
           <div class="flex items-center gap-6">
             <div>
               <span class="text-[10px] font-semibold text-slate-500 uppercase">Roadmap Progress</span>
-              <p class="text-base font-extrabold text-emerald-600 font-mono-code" id="roadmapProgressPct">0% Practised</p>
+              <p class="text-base font-extrabold text-emerald-600 font-mono-code" id="roadmapProgressPct">0% Practised
+              </p>
             </div>
             <div>
               <span class="text-[10px] font-semibold text-slate-500 uppercase">Estimated Bridge Time</span>
@@ -648,29 +813,34 @@
               <h4 class="font-bold text-sm text-slate-900 flex items-center gap-2">
                 <i class="fa-solid fa-building-circle-check text-emerald-600"></i> Direct Startup Recruiter Submission
               </h4>
-              <p class="text-xs text-slate-500">Publish a verified fresher vacancy directly to Neon Postgres for students and placement officers.</p>
+              <p class="text-xs text-slate-500">Publish a verified fresher vacancy directly to Neon Postgres for
+                students and placement officers.</p>
             </div>
 
             <form id="employerJobForm" onsubmit="submitRecruiterJob(event)" class="space-y-3 text-xs">
               <div class="grid grid-cols-2 gap-2.5">
                 <div>
                   <label class="font-semibold text-slate-700 block mb-1">Company / Startup Name *</label>
-                  <input type="text" id="recCompName" required placeholder="e.g. Kovai.co, Kissflow, RapidTech" class="w-full bg-white border border-slate-300 rounded-lg p-2 text-slate-900 focus:border-blue-600 focus:outline-none">
+                  <input type="text" id="recCompName" required placeholder="e.g. Kovai.co, Kissflow, RapidTech"
+                    class="w-full bg-white border border-slate-300 rounded-lg p-2 text-slate-900 focus:border-blue-600 focus:outline-none">
                 </div>
                 <div>
                   <label class="font-semibold text-slate-700 block mb-1">Careers / Website URL</label>
-                  <input type="url" id="recWebsite" placeholder="https://company.com/careers" class="w-full bg-white border border-slate-300 rounded-lg p-2 text-slate-900 focus:border-blue-600 focus:outline-none">
+                  <input type="url" id="recWebsite" placeholder="https://company.com/careers"
+                    class="w-full bg-white border border-slate-300 rounded-lg p-2 text-slate-900 focus:border-blue-600 focus:outline-none">
                 </div>
               </div>
 
               <div class="grid grid-cols-2 gap-2.5">
                 <div>
                   <label class="font-semibold text-slate-700 block mb-1">Job Title *</label>
-                  <input type="text" id="recJobTitle" required placeholder="e.g. Data Analyst Intern" class="w-full bg-white border border-slate-300 rounded-lg p-2 text-slate-900 focus:border-blue-600 focus:outline-none">
+                  <input type="text" id="recJobTitle" required placeholder="e.g. Data Analyst Intern"
+                    class="w-full bg-white border border-slate-300 rounded-lg p-2 text-slate-900 focus:border-blue-600 focus:outline-none">
                 </div>
                 <div>
                   <label class="font-semibold text-slate-700 block mb-1">Role Category *</label>
-                  <select id="recRoleCat" class="w-full bg-white border border-slate-300 rounded-lg p-2 text-slate-900 focus:border-blue-600 focus:outline-none">
+                  <select id="recRoleCat"
+                    class="w-full bg-white border border-slate-300 rounded-lg p-2 text-slate-900 focus:border-blue-600 focus:outline-none">
                     <option value="Data Analyst">Data Analyst</option>
                     <option value="Business Intelligence Analyst">Business Intelligence Analyst</option>
                     <option value="Python Developer">Python Developer</option>
@@ -681,7 +851,8 @@
               <div class="grid grid-cols-3 gap-2.5">
                 <div>
                   <label class="font-semibold text-slate-700 block mb-1">City Hub *</label>
-                  <select id="recCity" class="w-full bg-white border border-slate-300 rounded-lg p-2 text-slate-900 focus:border-blue-600 focus:outline-none">
+                  <select id="recCity"
+                    class="w-full bg-white border border-slate-300 rounded-lg p-2 text-slate-900 focus:border-blue-600 focus:outline-none">
                     <option value="Coimbatore">Coimbatore</option>
                     <option value="Chennai">Chennai</option>
                     <option value="Bengaluru">Bengaluru</option>
@@ -690,7 +861,8 @@
                 </div>
                 <div>
                   <label class="font-semibold text-slate-700 block mb-1">Work Mode</label>
-                  <select id="recWorkMode" class="w-full bg-white border border-slate-300 rounded-lg p-2 text-slate-900 focus:border-blue-600 focus:outline-none">
+                  <select id="recWorkMode"
+                    class="w-full bg-white border border-slate-300 rounded-lg p-2 text-slate-900 focus:border-blue-600 focus:outline-none">
                     <option value="In-Office">In-Office</option>
                     <option value="Hybrid">Hybrid</option>
                     <option value="Remote">Remote</option>
@@ -698,7 +870,8 @@
                 </div>
                 <div>
                   <label class="font-semibold text-slate-700 block mb-1">Experience Tier</label>
-                  <select id="recExpTier" class="w-full bg-white border border-slate-300 rounded-lg p-2 text-slate-900 focus:border-blue-600 focus:outline-none">
+                  <select id="recExpTier"
+                    class="w-full bg-white border border-slate-300 rounded-lg p-2 text-slate-900 focus:border-blue-600 focus:outline-none">
                     <option value="Internship">Internship</option>
                     <option value="Fresher / Entry">Fresher / 0-1 yrs</option>
                   </select>
@@ -708,30 +881,37 @@
               <div class="grid grid-cols-2 gap-2.5">
                 <div>
                   <label class="font-semibold text-slate-700 block mb-1">Eligibility Degree & Batch</label>
-                  <input type="text" id="recDegree" value="B.E / B.Tech / B.Sc / BCA (2024-2026)" class="w-full bg-white border border-slate-300 rounded-lg p-2 text-slate-900 focus:border-blue-600 focus:outline-none">
+                  <input type="text" id="recDegree" value="B.E / B.Tech / B.Sc / BCA (2024-2026)"
+                    class="w-full bg-white border border-slate-300 rounded-lg p-2 text-slate-900 focus:border-blue-600 focus:outline-none">
                 </div>
                 <div>
                   <label class="font-semibold text-slate-700 block mb-1">Salary / Stipend (LPA)</label>
-                  <input type="number" step="0.5" id="recSalary" value="4.5" class="w-full bg-white border border-slate-300 rounded-lg p-2 text-slate-900 focus:border-blue-600 focus:outline-none">
+                  <input type="number" step="0.5" id="recSalary" value="4.5"
+                    class="w-full bg-white border border-slate-300 rounded-lg p-2 text-slate-900 focus:border-blue-600 focus:outline-none">
                 </div>
               </div>
 
               <div>
                 <label class="font-semibold text-blue-700 block mb-1">Required Skills * (Comma separated)</label>
-                <input type="text" id="recReqSkills" required value="SQL, Excel, Power BI" placeholder="e.g. SQL, Excel, Power BI" class="w-full bg-white border border-slate-300 rounded-lg p-2 text-slate-900 focus:border-blue-600 focus:outline-none">
+                <input type="text" id="recReqSkills" required value="SQL, Excel, Power BI"
+                  placeholder="e.g. SQL, Excel, Power BI"
+                  class="w-full bg-white border border-slate-300 rounded-lg p-2 text-slate-900 focus:border-blue-600 focus:outline-none">
               </div>
 
               <div>
                 <label class="font-semibold text-amber-700 block mb-1">Preferred Skills (Comma separated)</label>
-                <input type="text" id="recPrefSkills" value="Python, Git" placeholder="e.g. Python, DAX, Git" class="w-full bg-white border border-slate-300 rounded-lg p-2 text-slate-900 focus:border-blue-600 focus:outline-none">
+                <input type="text" id="recPrefSkills" value="Python, Git" placeholder="e.g. Python, DAX, Git"
+                  class="w-full bg-white border border-slate-300 rounded-lg p-2 text-slate-900 focus:border-blue-600 focus:outline-none">
               </div>
 
               <div>
                 <label class="font-semibold text-emerald-700 block mb-1">Official Employer Application URL *</label>
-                <input type="url" id="recApplyUrl" required placeholder="https://careers.company.com/apply/123" class="w-full bg-white border border-slate-300 rounded-lg p-2 text-slate-900 focus:border-blue-600 focus:outline-none">
+                <input type="url" id="recApplyUrl" required placeholder="https://careers.company.com/apply/123"
+                  class="w-full bg-white border border-slate-300 rounded-lg p-2 text-slate-900 focus:border-blue-600 focus:outline-none">
               </div>
 
-              <button type="submit" id="recSubmitBtn" class="w-full btn-primary font-semibold py-2.5 rounded-lg shadow-sm transition">
+              <button type="submit" id="recSubmitBtn"
+                class="w-full btn-primary font-semibold py-2.5 rounded-lg shadow-sm transition">
                 <i class="fa-solid fa-paper-plane mr-1.5"></i> Publish Vacancy to Freshers
               </button>
             </form>
@@ -750,7 +930,8 @@
             <div class="grid grid-cols-2 gap-2 text-xs">
               <div>
                 <label class="font-semibold text-slate-700 block mb-1">Target Role</label>
-                <select id="placementRoleFilter" onchange="loadPlacementReport()" class="w-full bg-white border border-slate-300 rounded-lg p-2 text-slate-900">
+                <select id="placementRoleFilter" onchange="loadPlacementReport()"
+                  class="w-full bg-white border border-slate-300 rounded-lg p-2 text-slate-900">
                   <option value="Data Analyst">Data Analyst</option>
                   <option value="Business Intelligence Analyst">Business Intelligence Analyst</option>
                   <option value="Python Developer">Python Developer</option>
@@ -759,7 +940,8 @@
               </div>
               <div>
                 <label class="font-semibold text-slate-700 block mb-1">City Corridor</label>
-                <select id="placementLocFilter" onchange="loadPlacementReport()" class="w-full bg-white border border-slate-300 rounded-lg p-2 text-slate-900">
+                <select id="placementLocFilter" onchange="loadPlacementReport()"
+                  class="w-full bg-white border border-slate-300 rounded-lg p-2 text-slate-900">
                   <option value="Coimbatore">Coimbatore</option>
                   <option value="Chennai">Chennai</option>
                   <option value="Bengaluru">Bengaluru</option>
@@ -783,15 +965,22 @@
             <!-- Recurring Skills Table -->
             <div class="overflow-x-auto max-h-56">
               <table class="w-full text-left text-xs text-slate-700">
-                <thead class="bg-slate-50 uppercase font-semibold text-slate-500 border-b border-slate-200 sticky top-0">
-                  <tr><th class="p-2">Skill</th><th class="p-2">Frequency</th><th class="p-2">Demand %</th></tr>
+                <thead
+                  class="bg-slate-50 uppercase font-semibold text-slate-500 border-b border-slate-200 sticky top-0">
+                  <tr>
+                    <th class="p-2">Skill</th>
+                    <th class="p-2">Frequency</th>
+                    <th class="p-2">Demand %</th>
+                  </tr>
                 </thead>
                 <tbody id="placementSkillsTable" class="divide-y divide-slate-100"></tbody>
               </table>
             </div>
 
-            <button onclick="downloadPlacementCsv()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs py-2.5 rounded-lg shadow-sm transition flex items-center justify-center gap-2">
-              <i class="fa-solid fa-file-csv text-emerald-400 text-base"></i> Export Placement CSV Report (with Source Links)
+            <button onclick="downloadPlacementCsv()"
+              class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs py-2.5 rounded-lg shadow-sm transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-file-csv text-emerald-400 text-base"></i> Export Placement CSV Report (with Source
+              Links)
             </button>
           </div>
         </div>
@@ -803,10 +992,14 @@
       <div id="view-academic" class="hidden space-y-6">
         <div class="glass-card p-6 space-y-3">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-blue-600 uppercase tracking-wider font-mono-code">System Architecture & Methodology</span>
-            <span class="text-xs font-mono-code bg-blue-50 text-blue-700 px-2.5 py-0.5 rounded-md border border-blue-200">Code: MT-PP-001</span>
+            <span class="text-xs font-bold text-blue-600 uppercase tracking-wider font-mono-code">System Architecture &
+              Methodology</span>
+            <span
+              class="text-xs font-mono-code bg-blue-50 text-blue-700 px-2.5 py-0.5 rounded-md border border-blue-200">Code:
+              MT-PP-001</span>
           </div>
-          <h3 class="text-xl font-extrabold text-slate-900">Job Market Intelligence and Personalized Career Recommendation System</h3>
+          <h3 class="text-xl font-extrabold text-slate-900">Job Market Intelligence and Personalized Career
+            Recommendation System</h3>
           <p class="text-xs text-slate-600 leading-relaxed" id="academicAbstract">
             Loading academic problem formulation and methodology...
           </p>
@@ -825,7 +1018,8 @@
           <h4 class="font-bold text-sm text-slate-900 mb-2 flex items-center gap-2">
             <i class="fa-solid fa-circle-question text-amber-600"></i> Technical Architecture & Defense Guide
           </h4>
-          <p class="text-xs text-slate-500 mb-4">Core system design principles and verified technical justifications:</p>
+          <p class="text-xs text-slate-500 mb-4">Core system design principles and verified technical justifications:
+          </p>
           <div class="space-y-3" id="vivaQuestionsContainer"></div>
         </div>
       </div>
@@ -836,25 +1030,32 @@
       <div id="view-reports" class="hidden space-y-6">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div class="glass-card p-6 space-y-3">
-            <div class="w-10 h-10 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center text-lg border border-rose-200">
+            <div
+              class="w-10 h-10 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center text-lg border border-rose-200">
               <i class="fa-solid fa-file-pdf"></i>
             </div>
             <h4 class="font-bold text-sm text-slate-900">Download PDF Career Readiness Report</h4>
-            <p class="text-xs text-slate-500">Printable executive dossier complete with skill gap score and prioritized learning roadmap with verified course URLs.</p>
-            <input type="text" id="candidateName" placeholder="Enter Candidate Name" value="Student Candidate" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 focus:border-blue-600 focus:outline-none">
-            <button onclick="downloadPdf()" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs py-2.5 rounded-lg shadow-sm transition flex items-center justify-center gap-2">
+            <p class="text-xs text-slate-500">Printable executive dossier complete with skill gap score and prioritized
+              learning roadmap with verified course URLs.</p>
+            <input type="text" id="candidateName" placeholder="Enter Candidate Name" value="Student Candidate"
+              class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 focus:border-blue-600 focus:outline-none">
+            <button onclick="downloadPdf()"
+              class="w-full bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs py-2.5 rounded-lg shadow-sm transition flex items-center justify-center gap-2">
               <i class="fa-solid fa-download"></i> Download Career Intelligence PDF
             </button>
           </div>
 
           <div class="glass-card p-6 space-y-3">
-            <div class="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg border border-emerald-200">
+            <div
+              class="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg border border-emerald-200">
               <i class="fa-solid fa-file-csv"></i>
             </div>
             <h4 class="font-bold text-sm text-slate-900">Export Learning Roadmap (CSV)</h4>
-            <p class="text-xs text-slate-500">Download a structured spreadsheet containing prioritized skills, bridge hours, and direct course links.</p>
+            <p class="text-xs text-slate-500">Download a structured spreadsheet containing prioritized skills, bridge
+              hours, and direct course links.</p>
             <div class="pt-8">
-              <button onclick="downloadCsv()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs py-2.5 rounded-lg shadow-sm transition flex items-center justify-center gap-2">
+              <button onclick="downloadCsv()"
+                class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs py-2.5 rounded-lg shadow-sm transition flex items-center justify-center gap-2">
                 <i class="fa-solid fa-file-export"></i> Download Roadmap CSV
               </button>
             </div>
@@ -865,18 +1066,23 @@
         <div class="glass-card p-5">
           <div class="flex items-center justify-between mb-3">
             <h4 class="font-bold text-sm text-slate-900 flex items-center gap-2">
-              <i class="fa-solid fa-shield-halved text-blue-600"></i> Enterprise Security Architecture & Compliance Audit
+              <i class="fa-solid fa-shield-halved text-blue-600"></i> Enterprise Security Architecture & Compliance
+              Audit
             </h4>
-            <span class="text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-full font-semibold">Hardened & Verified</span>
+            <span
+              class="text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-full font-semibold">Hardened
+              & Verified</span>
           </div>
           <div class="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
             <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
               <span class="text-blue-700 font-bold block mb-1">SQL Injection Defense</span>
-              <p class="text-[11px] text-slate-600">100% Parameterized queries with prepared statements on Neon Postgres.</p>
+              <p class="text-[11px] text-slate-600">100% Parameterized queries with prepared statements on Neon
+                Postgres.</p>
             </div>
             <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
               <span class="text-emerald-700 font-bold block mb-1">DDoS & Rate Limiting</span>
-              <p class="text-[11px] text-slate-600">Active sliding window limiter: 150 requests / 60 seconds per IP with 429 backoff.</p>
+              <p class="text-[11px] text-slate-600">Active sliding window limiter: 150 requests / 60 seconds per IP with
+                429 backoff.</p>
             </div>
             <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
               <span class="text-indigo-700 font-bold block mb-1">XSS & Payload Guard</span>
@@ -884,7 +1090,8 @@
             </div>
             <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
               <span class="text-amber-700 font-bold block mb-1">HTTP Security Headers</span>
-              <p class="text-[11px] text-slate-600">CSP, X-Frame-Options: DENY, X-Content-Type-Options: nosniff enforced.</p>
+              <p class="text-[11px] text-slate-600">CSP, X-Frame-Options: DENY, X-Content-Type-Options: nosniff
+                enforced.</p>
             </div>
           </div>
         </div>
@@ -892,11 +1099,20 @@
         <!-- Ingestion Audit Trail -->
         <div class="glass-card p-5">
           <h4 class="font-bold text-sm text-slate-900 mb-1">ETL Ingestion & Deduplication Audit Trail</h4>
-          <p class="text-xs text-slate-500 mb-3">Acceptance evidence demonstrating idempotent ingestion, zero count inflation, and audit logs stored in Neon.</p>
+          <p class="text-xs text-slate-500 mb-3">Acceptance evidence demonstrating idempotent ingestion, zero count
+            inflation, and audit logs stored in Neon.</p>
           <div class="overflow-x-auto">
             <table class="w-full text-left text-xs text-slate-700">
               <thead class="bg-slate-50 uppercase font-semibold text-slate-500 border-b border-slate-200">
-                <tr><th class="p-2.5">Batch ID</th><th class="p-2.5">Timestamp</th><th class="p-2.5">Rows Read</th><th class="p-2.5">Valid Imported</th><th class="p-2.5">Duplicates Dropped</th><th class="p-2.5">Status</th><th class="p-2.5">Details</th></tr>
+                <tr>
+                  <th class="p-2.5">Batch ID</th>
+                  <th class="p-2.5">Timestamp</th>
+                  <th class="p-2.5">Rows Read</th>
+                  <th class="p-2.5">Valid Imported</th>
+                  <th class="p-2.5">Duplicates Dropped</th>
+                  <th class="p-2.5">Status</th>
+                  <th class="p-2.5">Details</th>
+                </tr>
               </thead>
               <tbody id="auditTableBody" class="divide-y divide-slate-100"></tbody>
             </table>
@@ -908,22 +1124,27 @@
 
     <!-- FOOTER -->
     <footer class="border-t border-slate-200 bg-white py-4 px-6 text-center text-xs text-slate-500 mt-auto">
-      Meylo Technologies &bull; Career Intelligence Platform (MT-PP-001) &bull; Powered by Neon Lakebase Postgres &copy; 2026.
+      Meylo Technologies &bull; Career Intelligence Platform (MT-PP-001) &bull; Powered by Neon Lakebase Postgres &copy;
+      2026.
     </footer>
   </div>
 
   <!-- INTERACTIVE SKILL DEMAND DRILLDOWN MODAL -->
-  <div id="skillDrilldownModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
-    <div class="bg-white rounded-xl max-w-3xl w-full p-6 space-y-4 border border-slate-200 shadow-2xl relative max-h-[90vh] flex flex-col">
+  <div id="skillDrilldownModal"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div
+      class="bg-white rounded-xl max-w-3xl w-full p-6 space-y-4 border border-slate-200 shadow-2xl relative max-h-[90vh] flex flex-col">
       <div class="flex items-start justify-between border-b border-slate-200 pb-3">
         <div>
-          <span class="text-[10px] text-blue-600 uppercase font-bold tracking-wider font-mono-code">Interactive Market Drilldown</span>
+          <span class="text-[10px] text-blue-600 uppercase font-bold tracking-wider font-mono-code">Interactive Market
+            Drilldown</span>
           <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2" id="drilldownTitle">
             SQL Demand Breakdown
           </h3>
           <p class="text-xs text-slate-500" id="drilldownSubtitle">Inspecting openings requiring this skill</p>
         </div>
-        <button onclick="closeSkillDrilldown()" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg bg-slate-100 border border-slate-200">
+        <button onclick="closeSkillDrilldown()"
+          class="text-slate-400 hover:text-slate-700 p-1 rounded-lg bg-slate-100 border border-slate-200">
           <i class="fa-solid fa-xmark text-sm w-5 h-5 flex items-center justify-center"></i>
         </button>
       </div>
@@ -932,7 +1153,8 @@
 
       <div class="pt-3 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
         <span id="drilldownFooterCount">Showing top underlying openings</span>
-        <button onclick="closeSkillDrilldown()" class="px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 font-semibold">
+        <button onclick="closeSkillDrilldown()"
+          class="px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 font-semibold">
           Close Drilldown
         </button>
       </div>
@@ -940,27 +1162,35 @@
   </div>
 
   <!-- ONLINE RENDER BACKEND CONNECTOR MODAL -->
-  <div id="backendConfigModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+  <div id="backendConfigModal"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
     <div class="bg-white rounded-xl max-w-md w-full p-6 space-y-4 border border-slate-200 shadow-2xl">
       <div class="flex items-start justify-between border-b border-slate-200 pb-3">
         <div>
-          <span class="text-[10px] text-blue-600 uppercase font-bold tracking-wider font-mono-code">Cloud API Configuration</span>
+          <span class="text-[10px] text-blue-600 uppercase font-bold tracking-wider font-mono-code">Cloud API
+            Configuration</span>
           <h3 class="text-base font-bold text-slate-900">Connect Online Backend (Render)</h3>
         </div>
-        <button onclick="closeBackendConfigModal()" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg bg-slate-100">
+        <button onclick="closeBackendConfigModal()"
+          class="text-slate-400 hover:text-slate-700 p-1 rounded-lg bg-slate-100">
           <i class="fa-solid fa-xmark text-sm w-5 h-5 flex items-center justify-center"></i>
         </button>
       </div>
       <p class="text-xs text-slate-600 leading-relaxed">
-        When running directly on Render, leave this blank (same-origin). When viewing from GitHub Pages, enter your live Render Web Service URL below:
+        When running directly on Render, leave this blank (same-origin). When viewing from GitHub Pages, enter your live
+        Render Web Service URL below:
       </p>
       <div class="space-y-2">
         <label class="text-xs font-semibold text-slate-700 block">Render Backend URL</label>
-        <input type="url" id="backendUrlInput" placeholder="https://career-intelligence-api.onrender.com" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 focus:border-blue-600 focus:outline-none">
+        <input type="url" id="backendUrlInput" placeholder="https://career-intelligence-api.onrender.com"
+          class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 focus:border-blue-600 focus:outline-none">
       </div>
       <div class="flex justify-end gap-2 pt-2">
-        <button onclick="resetBackendUrl()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Use Same-Origin</button>
-        <button onclick="saveBackendUrl()" class="btn-primary px-4 py-1.5 rounded-lg text-xs font-semibold">Save & Reconnect</button>
+        <button onclick="resetBackendUrl()"
+          class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Use
+          Same-Origin</button>
+        <button onclick="saveBackendUrl()" class="btn-primary px-4 py-1.5 rounded-lg text-xs font-semibold">Save &
+          Reconnect</button>
       </div>
     </div>
   </div>
@@ -968,4 +1198,5 @@
   <!-- APPLICATION JAVASCRIPT -->
   <script src="static/js/app.js"></script>
 </body>
+
 </html>
