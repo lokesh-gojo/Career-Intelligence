@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: career-intelligence-api
+    name: meylo-career-intelligence-api
     runtime: python
     plan: free
     buildCommand: pip install -r requirements.txt
