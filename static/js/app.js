@@ -17,6 +17,8 @@ let savedJobIds = new Set();
 let myApplications = [];
 let practisedSkills = new Set();
 
+const DEFAULT_CLOUD_API = "https://br-restless-heart-beqasqu5-api.compute.c-9.us-east-2.aws.neon.tech";
+
 function resolveApiBase() {
   const params = new URLSearchParams(window.location.search);
   const queryApi = params.get("api") || params.get("backend");
@@ -29,10 +31,19 @@ function resolveApiBase() {
     return String(window.MEYLO_API_BASE).replace(/\/+$/, "");
   }
   const stored = localStorage.getItem("meylo_api_base");
-  if (stored) {
+  if (stored && !stored.includes("career-intelligence-api.onrender.com")) {
     return stored.replace(/\/+$/, "");
   }
-  return "";
+  const host = (window.location.hostname || "").toLowerCase();
+  const isBackendOrigin =
+    host === "localhost" ||
+    host === "127.0.0.1" ||
+    host === "0.0.0.0" ||
+    host.endsWith(".onrender.com") ||
+    host.endsWith(".run.app") ||
+    host.endsWith(".railway.app") ||
+    host.endsWith(".fly.dev");
+  return isBackendOrigin ? "" : DEFAULT_CLOUD_API;
 }
 
 let API_BASE = resolveApiBase();
@@ -66,7 +77,7 @@ async function saveBackendUrl() {
     API_BASE = val;
   } else {
     localStorage.removeItem("meylo_api_base");
-    API_BASE = "";
+    API_BASE = resolveApiBase();
   }
   closeBackendConfigModal();
   await verifyCloudConnection();
@@ -75,7 +86,7 @@ async function saveBackendUrl() {
 
 async function resetBackendUrl() {
   localStorage.removeItem("meylo_api_base");
-  API_BASE = "";
+  API_BASE = resolveApiBase();
   const input = document.getElementById("backendUrlInput");
   if (input) input.value = "";
   closeBackendConfigModal();
