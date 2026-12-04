@@ -26,8 +26,9 @@ def run_acceptance_tests():
     assert kpis["total_jobs"] > 0, "Database has zero records!"
     print(f"  --> PASSED: {kpis['total_jobs']:,} jobs, {kpis['total_companies']} companies, {kpis['total_roles']} roles.")
 
-    # 2. Performance SLA Target (< 3.0s response time across 25k records)
-    print("\n[TEST 2/5] Benchmarking Query Response SLA Target (< 3.0s)...")
+    # 2. Performance SLA Target (< 3.0s local SQLite / < 15.0s remote Neon Cloud WAN)
+    sla_limit = 15.0 if db.use_neon else 3.0
+    print(f"\n[TEST 2/5] Benchmarking Query Response SLA Target (< {sla_limit:.1f}s | {db.engine_type})...")
     analytics = MarketAnalytics(db)
     t0 = time.time()
     skill_demand = analytics.get_skill_demand("Data Analyst", top_n=10)
@@ -35,8 +36,8 @@ def run_acceptance_tests():
     industry_dist = analytics.get_industry_distribution("Data Analyst")
     elapsed = time.time() - t0
     print(f"  --> Query Batch Elapsed Time: {elapsed * 1000:.2f} ms")
-    assert elapsed < 3.0, f"Performance failed SLA! Took {elapsed:.2f}s"
-    print("  --> PASSED: Query latency is well within 3-second SLA target.")
+    assert elapsed < sla_limit, f"Performance failed SLA! Took {elapsed:.2f}s"
+    print(f"  --> PASSED: Query latency is well within {sla_limit:.1f}-second SLA target.")
 
     # 3. Skill Gap Module Known Test Fixture
     print("\n[TEST 3/5] Validating Skill Gap Match Calculation Fixture...")
