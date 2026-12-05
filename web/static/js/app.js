@@ -17,7 +17,21 @@ let savedJobIds = new Set();
 let myApplications = [];
 let practisedSkills = new Set();
 
-const DEFAULT_CLOUD_API = "https://br-restless-heart-beqasqu5-api.compute.c-9.us-east-2.aws.neon.tech";
+const DEFAULT_CLOUD_API = "https://career-intelligence-fg5a.onrender.com";
+const FALLBACK_CLOUD_API = "https://br-restless-heart-beqasqu5-api.compute.c-9.us-east-2.aws.neon.tech";
+
+function isBackendOriginHost() {
+  const host = (window.location.hostname || "").toLowerCase();
+  return (
+    host === "localhost" ||
+    host === "127.0.0.1" ||
+    host === "0.0.0.0" ||
+    host.endsWith(".onrender.com") ||
+    host.endsWith(".run.app") ||
+    host.endsWith(".railway.app") ||
+    host.endsWith(".fly.dev")
+  );
+}
 
 function resolveApiBase() {
   const params = new URLSearchParams(window.location.search);
@@ -31,19 +45,14 @@ function resolveApiBase() {
     return String(window.MEYLO_API_BASE).replace(/\/+$/, "");
   }
   const stored = localStorage.getItem("meylo_api_base");
-  if (stored && !stored.includes("career-intelligence-api.onrender.com")) {
+  if (
+    stored &&
+    !stored.includes("career-intelligence-api.onrender.com") &&
+    !stored.includes("br-restless-heart-beqasqu5-api")
+  ) {
     return stored.replace(/\/+$/, "");
   }
-  const host = (window.location.hostname || "").toLowerCase();
-  const isBackendOrigin =
-    host === "localhost" ||
-    host === "127.0.0.1" ||
-    host === "0.0.0.0" ||
-    host.endsWith(".onrender.com") ||
-    host.endsWith(".run.app") ||
-    host.endsWith(".railway.app") ||
-    host.endsWith(".fly.dev");
-  return isBackendOrigin ? "" : DEFAULT_CLOUD_API;
+  return isBackendOriginHost() ? "" : DEFAULT_CLOUD_API;
 }
 
 let API_BASE = resolveApiBase();
@@ -96,16 +105,39 @@ async function resetBackendUrl() {
 
 async function verifyCloudConnection() {
   const sidebarDb = document.getElementById("sidebarDbStatus");
-  try {
-    const res = await apiFetch("/api/health");
+  if (sidebarDb) {
+    sidebarDb.className = "text-slate-600 font-semibold flex items-center gap-1.5";
+    sidebarDb.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"></span> Connecting...`;
+  }
+  const probe = async (baseUrl) => {
+    const target = baseUrl ? `${baseUrl}/api/health` : "/api/health";
+    const res = await fetch(target);
     if (!res.ok) throw new Error("Backend unreachable");
-    const data = await res.json();
+    return res.json();
+  };
+
+  try {
+    const data = await probe(API_BASE);
     const isNeon = Boolean(data.neon_connected);
     if (sidebarDb) {
       sidebarDb.className = "text-emerald-700 font-semibold flex items-center gap-1.5";
       sidebarDb.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> ${isNeon ? "Neon Live" : "Online"}`;
     }
   } catch (err) {
+    if (!isBackendOriginHost() && API_BASE !== FALLBACK_CLOUD_API) {
+      try {
+        const fbData = await probe(FALLBACK_CLOUD_API);
+        API_BASE = FALLBACK_CLOUD_API;
+        const isNeon = Boolean(fbData.neon_connected);
+        if (sidebarDb) {
+          sidebarDb.className = "text-emerald-700 font-semibold flex items-center gap-1.5";
+          sidebarDb.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> ${isNeon ? "Neon Live" : "Online"}`;
+        }
+        return;
+      } catch (_) {
+        // Fallback also unreachable
+      }
+    }
     if (sidebarDb) {
       sidebarDb.className = "text-amber-700 font-semibold flex items-center gap-1.5";
       sidebarDb.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Offline`;
