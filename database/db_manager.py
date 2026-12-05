@@ -123,7 +123,7 @@ class DatabaseManager:
         self._neon_lock = threading.Lock()
         self._neon_conn = None
         
-        # Test connection with retry before falling back
+        # Test connection with retry before falling back (keep warmed persistent socket)
         if self.use_neon:
             import time
             connected = False
@@ -132,7 +132,7 @@ class DatabaseManager:
                 try:
                     con = self._get_neon_connection()
                     con.run("SELECT 1;")
-                    con.close()
+                    self._neon_conn = con
                     connected = True
                     break
                 except Exception as e:
@@ -213,7 +213,7 @@ class DatabaseManager:
             raise last_exc
 
     def _get_active_neon_connection(self):
-        # Must be called while holding self._neon_lock
+        # Must be called while holding self._neon_lock (pg8000 is not thread-safe across threads)
         if self._neon_conn is None:
             self._neon_conn = self._get_neon_connection()
         return self._neon_conn
@@ -318,7 +318,6 @@ class DatabaseManager:
                     con = self._get_active_neon_connection()
                     rows = con.run(pg_query, **pg_params)
                 except Exception:
-                    # Retry once with fresh connection if connection dropped
                     self._reset_neon_connection()
                     con = self._get_active_neon_connection()
                     rows = con.run(pg_query, **pg_params)

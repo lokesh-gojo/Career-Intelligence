@@ -122,28 +122,32 @@ class CareerRecommendationEngine:
         self._benchmark_cache[role_name] = required_skills
         return required_skills
 
-    def get_learning_task_details(self, skill_name: str) -> Dict[str, Any]:
-        """Fetches practical exercise, prerequisites, and free resources from database."""
-        if skill_name in self._learning_task_cache:
-            return self._learning_task_cache[skill_name]
-
-        query = "SELECT prerequisite_name, practical_exercise, free_resource_title, free_resource_url FROM skill_learning_tasks WHERE skill_name = ?"
-        df = self.db.execute_query(query, (skill_name,))
-        if not df.empty:
-            row = df.iloc[0]
-            res = {
+    def _warm_learning_tasks(self):
+        if getattr(self, "_tasks_warmed", False):
+            return
+        df = self.db.execute_query(
+            "SELECT skill_name, prerequisite_name, practical_exercise, free_resource_title, free_resource_url FROM skill_learning_tasks"
+        )
+        for _, row in df.iterrows():
+            self._learning_task_cache[row["skill_name"]] = {
                 "prerequisite": row["prerequisite_name"],
                 "practical_exercise": row["practical_exercise"],
                 "free_resource_title": row["free_resource_title"],
                 "free_resource_url": row["free_resource_url"]
             }
-        else:
-            res = {
-                "prerequisite": "Basic Fundamentals",
-                "practical_exercise": f"Build a practical hands-on mini-project demonstrating {skill_name} in a business portfolio context.",
-                "free_resource_title": f"Official {skill_name} Documentation & Tutorials",
-                "free_resource_url": "https://www.freecodecamp.org/"
-            }
+        self._tasks_warmed = True
+
+    def get_learning_task_details(self, skill_name: str) -> Dict[str, Any]:
+        """Fetches practical exercise, prerequisites, and free resources from database."""
+        self._warm_learning_tasks()
+        if skill_name in self._learning_task_cache:
+            return self._learning_task_cache[skill_name]
+        res = {
+            "prerequisite": "Basic Fundamentals",
+            "practical_exercise": f"Build a practical hands-on mini-project demonstrating {skill_name} in a business portfolio context.",
+            "free_resource_title": f"Official {skill_name} Documentation & Tutorials",
+            "free_resource_url": "https://www.freecodecamp.org/"
+        }
         self._learning_task_cache[skill_name] = res
         return res
 

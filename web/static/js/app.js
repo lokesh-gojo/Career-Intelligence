@@ -145,24 +145,123 @@ async function verifyCloudConnection() {
   }
 }
 
+const loadedViews = {
+  market: false,
+  jobs: false,
+  tracker: false,
+  diagnostic: false,
+  roadmap: false,
+  placement: false,
+  academic: false,
+  reports: false,
+};
+
+function invalidateLazyViews() {
+  loadedViews.jobs = false;
+  loadedViews.diagnostic = false;
+  loadedViews.roadmap = false;
+  loadedViews.placement = false;
+  loadedViews.reports = false;
+}
+
+function applySidebarHealth(data) {
+  const sidebarDb = document.getElementById("sidebarDbStatus");
+  const isNeon = Boolean(data?.neon_connected);
+  if (sidebarDb) {
+    sidebarDb.className = "text-emerald-700 font-semibold flex items-center gap-1.5";
+    sidebarDb.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> ${isNeon ? "Neon Live" : "Online"}`;
+  }
+}
+
+function applyFiltersData(data) {
+  if (!data) return;
+  const roleSelect = document.getElementById("filterRole");
+  const diagRole = document.getElementById("diagRole");
+  roleSelect.innerHTML = '<option value="All Roles">All Roles</option>';
+  diagRole.innerHTML = "";
+
+  (data.roles || []).forEach(r => {
+    roleSelect.add(new Option(r, r));
+    diagRole.add(new Option(r, r));
+  });
+
+  if ((data.roles || []).includes("Data Analyst")) {
+    diagRole.value = "Data Analyst";
+  }
+
+  const locSelect = document.getElementById("filterLocation");
+  locSelect.innerHTML = '<option value="All Locations">All Locations</option>';
+  (data.locations || []).forEach(l => locSelect.add(new Option(l, l)));
+
+  const srcSelect = document.getElementById("filterSource");
+  srcSelect.innerHTML = '<option value="All Sources (Real-World & Live)">All Sources (Real-World & Live)</option>';
+  (data.sources || []).forEach(s => srcSelect.add(new Option(s, s)));
+
+  allSkillsList = data.all_skills || [];
+  renderSkillsCloud();
+}
+
+function applyKpisData(kpis) {
+  if (!kpis) return;
+  document.getElementById("kpiJobs").innerText = (kpis.total_jobs ?? 0).toLocaleString();
+  document.getElementById("kpiCompanies").innerText = (kpis.total_companies ?? 0).toLocaleString();
+  document.getElementById("kpiRoles").innerText = kpis.total_roles ?? 0;
+  document.getElementById("kpiSalary").innerText = `${kpis.avg_salary_lpa ?? 0} LPA`;
+  document.getElementById("kpiDisclosure").innerText = `${kpis.salary_disclosure_rate_pct ?? 0}%`;
+  document.getElementById("sidebarSla").innerText = `${kpis.query_latency_ms ?? 0} ms`;
+}
+
+async function bootstrapDashboard() {
+  const sidebarDb = document.getElementById("sidebarDbStatus");
+  if (sidebarDb) {
+    sidebarDb.className = "text-slate-600 font-semibold flex items-center gap-1.5";
+    sidebarDb.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"></span> Connecting...`;
+  }
+
+  const tryBootstrap = async (baseUrl) => {
+    const target = baseUrl ? `${baseUrl}/api/bootstrap` : "/api/bootstrap";
+    const res = await fetch(target);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+  };
+
+  try {
+    let payload;
+    try {
+      payload = await tryBootstrap(API_BASE);
+    } catch (err) {
+      if (!isBackendOriginHost() && API_BASE !== FALLBACK_CLOUD_API) {
+        payload = await tryBootstrap(FALLBACK_CLOUD_API);
+        API_BASE = FALLBACK_CLOUD_API;
+      } else {
+        throw err;
+      }
+    }
+    applySidebarHealth(payload.health);
+    applyFiltersData(payload.filters);
+    applyKpisData(payload.kpis);
+    renderCharts(payload.trends);
+    renderTables(payload.trends);
+    loadedViews.market = true;
+    loadMyApplications();
+  } catch (err) {
+    // Fallback to legacy individual endpoints if an older backend doesn't have /api/bootstrap yet
+    await verifyCloudConnection();
+    await Promise.all([loadFilterOptions(), loadMarketData(), loadMyApplications()]);
+  }
+}
+
 async function reloadAllViews() {
-  await loadFilterOptions();
-  await loadMarketData();
-  await loadMyApplications();
-  await runDiagnostic();
-  await searchJobs(1);
-  await loadPlacementReport();
-  await loadAcademicDocs();
-  await loadAuditLogs();
+  invalidateLazyViews();
+  await bootstrapDashboard();
 }
 
 // Initialize on DOM Ready
-document.addEventListener("DOMContentLoaded", async () => {
-  await verifyCloudConnection();
-  await reloadAllViews();
+document.addEventListener("DOMContentLoaded", () => {
+  bootstrapDashboard();
 });
 
-// View Navigation Switcher
+// View Navigation Switcher (Lazy-loads hidden tabs on demand)
 function switchView(viewId) {
   const views = ["market", "jobs", "tracker", "diagnostic", "roadmap", "placement", "academic", "reports"];
   views.forEach(v => {
@@ -192,10 +291,24 @@ function switchView(viewId) {
   document.getElementById("viewTitle").innerText = meta[0];
   document.getElementById("viewBreadcrumb").innerText = meta[1];
 
-  if (viewId === "tracker") {
+  if (viewId === "jobs" && !loadedViews.jobs) {
+    loadedViews.jobs = true;
+    searchJobs(1);
+  } else if (viewId === "tracker") {
     loadMyApplications();
-  } else if (viewId === "placement") {
+  } else if ((viewId === "diagnostic" || viewId === "roadmap") && !loadedViews.diagnostic) {
+    loadedViews.diagnostic = true;
+    loadedViews.roadmap = true;
+    runDiagnostic();
+  } else if (viewId === "placement" && !loadedViews.placement) {
+    loadedViews.placement = true;
     loadPlacementReport();
+  } else if (viewId === "academic" && !loadedViews.academic) {
+    loadedViews.academic = true;
+    loadAcademicDocs();
+  } else if (viewId === "reports" && !loadedViews.reports) {
+    loadedViews.reports = true;
+    loadAuditLogs();
   }
 }
 
@@ -203,32 +316,7 @@ function switchView(viewId) {
 async function loadFilterOptions() {
   try {
     const res = await apiFetch("/api/filters");
-    const data = await res.json();
-    
-    const roleSelect = document.getElementById("filterRole");
-    const diagRole = document.getElementById("diagRole");
-    roleSelect.innerHTML = '<option value="All Roles">All Roles</option>';
-    diagRole.innerHTML = '';
-    
-    data.roles.forEach(r => {
-      roleSelect.add(new Option(r, r));
-      diagRole.add(new Option(r, r));
-    });
-
-    if (data.roles.includes("Data Analyst")) {
-      diagRole.value = "Data Analyst";
-    }
-
-    const locSelect = document.getElementById("filterLocation");
-    locSelect.innerHTML = '<option value="All Locations">All Locations</option>';
-    data.locations.forEach(l => locSelect.add(new Option(l, l)));
-
-    const srcSelect = document.getElementById("filterSource");
-    srcSelect.innerHTML = '<option value="All Sources (Real-World & Live)">All Sources (Real-World & Live)</option>';
-    data.sources.forEach(s => srcSelect.add(new Option(s, s)));
-
-    allSkillsList = data.all_skills;
-    renderSkillsCloud();
+    applyFiltersData(await res.json());
   } catch (err) {
     console.error("Filter loading error:", err);
   }
@@ -255,8 +343,15 @@ function renderSkillsCloud() {
         selectedSkills.add(skill);
       }
       renderSkillsCloud();
+      loadedViews.diagnostic = true;
+      loadedViews.roadmap = true;
       runDiagnostic();
-      searchJobs(1);
+      const jobsView = document.getElementById("view-jobs");
+      if (jobsView && !jobsView.classList.contains("hidden")) {
+        searchJobs(1);
+      } else {
+        loadedViews.jobs = false;
+      }
     };
     container.appendChild(chip);
   });
@@ -265,8 +360,15 @@ function renderSkillsCloud() {
 function setPreset(skillsArr) {
   selectedSkills = new Set(skillsArr);
   renderSkillsCloud();
+  loadedViews.diagnostic = true;
+  loadedViews.roadmap = true;
   runDiagnostic();
-  searchJobs(1);
+  const jobsView = document.getElementById("view-jobs");
+  if (jobsView && !jobsView.classList.contains("hidden")) {
+    searchJobs(1);
+  } else {
+    loadedViews.jobs = false;
+  }
 }
 
 // 3. Load Market Data (KPIs + Visualizations)
@@ -281,17 +383,13 @@ async function loadMarketData() {
   if (source && source !== "All Sources (Real-World & Live)") params.append("source", source);
 
   try {
-    const kpiRes = await apiFetch(`/api/kpis?${params.toString()}`);
-    const kpis = await kpiRes.json();
-    document.getElementById("kpiJobs").innerText = kpis.total_jobs.toLocaleString();
-    document.getElementById("kpiCompanies").innerText = kpis.total_companies.toLocaleString();
-    document.getElementById("kpiRoles").innerText = kpis.total_roles;
-    document.getElementById("kpiSalary").innerText = `${kpis.avg_salary_lpa} LPA`;
-    document.getElementById("kpiDisclosure").innerText = `${kpis.salary_disclosure_rate_pct}%`;
-    document.getElementById("sidebarSla").innerText = `${kpis.query_latency_ms} ms`;
-
-    const trendRes = await apiFetch(`/api/market-trends?${params.toString()}`);
-    const trends = await trendRes.json();
+    const qs = params.toString();
+    const [kpiRes, trendRes] = await Promise.all([
+      apiFetch(`/api/kpis?${qs}`),
+      apiFetch(`/api/market-trends?${qs}`)
+    ]);
+    const [kpis, trends] = await Promise.all([kpiRes.json(), trendRes.json()]);
+    applyKpisData(kpis);
     renderCharts(trends);
     renderTables(trends);
   } catch (err) {
@@ -1222,59 +1320,38 @@ async function downloadCsv() {
 }
 
 // 18. Real-time Portal Syncs
-async function syncInternshalaJobs() {
-  const btn = document.getElementById("syncInternshalaBtn");
-  const icon = document.getElementById("syncInternshalaIcon");
+async function runPortalSync(endpoint, btnId, iconId, defaultMsg) {
+  const btn = document.getElementById(btnId);
+  const icon = document.getElementById(iconId);
   btn.disabled = true;
   icon.classList.add("fa-spin");
   try {
-    const res = await apiFetch("/api/portals/sync-internshala", { method: "POST" });
+    const res = await apiFetch(endpoint, { method: "POST" });
     const data = await res.json();
-    alert(data.message || "Internshala startup sync completed!");
+    alert(data.message || defaultMsg);
+    invalidateLazyViews();
     await loadMarketData();
-    searchJobs(1);
+    const jobsView = document.getElementById("view-jobs");
+    if (jobsView && !jobsView.classList.contains("hidden")) {
+      loadedViews.jobs = true;
+      searchJobs(1);
+    }
   } catch (err) {
     console.error(err);
   } finally {
     btn.disabled = false;
     icon.classList.remove("fa-spin");
   }
+}
+
+async function syncInternshalaJobs() {
+  return runPortalSync("/api/portals/sync-internshala", "syncInternshalaBtn", "syncInternshalaIcon", "Internshala startup sync completed!");
 }
 
 async function syncNaukriJobs() {
-  const btn = document.getElementById("syncNaukriBtn");
-  const icon = document.getElementById("syncNaukriIcon");
-  btn.disabled = true;
-  icon.classList.add("fa-spin");
-  try {
-    const res = await apiFetch("/api/portals/sync-naukri", { method: "POST" });
-    const data = await res.json();
-    alert(data.message || "Naukri enterprise sync completed!");
-    await loadMarketData();
-    searchJobs(1);
-  } catch (err) {
-    console.error(err);
-  } finally {
-    btn.disabled = false;
-    icon.classList.remove("fa-spin");
-  }
+  return runPortalSync("/api/portals/sync-naukri", "syncNaukriBtn", "syncNaukriIcon", "Enterprise ATS sync completed!");
 }
 
 async function syncLiveJobs() {
-  const btn = document.getElementById("syncBtn");
-  const icon = document.getElementById("syncIcon");
-  btn.disabled = true;
-  icon.classList.add("fa-spin");
-  try {
-    const res = await apiFetch("/api/sync-realtime", { method: "POST" });
-    const data = await res.json();
-    alert(data.message || "Consolidated real-time sync completed!");
-    await loadMarketData();
-    searchJobs(1);
-  } catch (err) {
-    console.error(err);
-  } finally {
-    btn.disabled = false;
-    icon.classList.remove("fa-spin");
-  }
+  return runPortalSync("/api/sync-realtime", "syncBtn", "syncIcon", "Consolidated real-time sync completed!");
 }

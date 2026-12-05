@@ -497,22 +497,26 @@ app.get("/api/health", async (c) => {
   }
 });
 
-// 2. Filters
-app.get("/api/filters", async (c) => {
+async function getFiltersData() {
   const [rolesRes, locRes, srcRes, skillsRes] = await Promise.all([
     pool.query("SELECT role_name FROM roles ORDER BY role_name"),
     pool.query("SELECT DISTINCT location FROM job_postings WHERE location IS NOT NULL ORDER BY location"),
     pool.query("SELECT DISTINCT source FROM job_postings WHERE source IS NOT NULL ORDER BY source"),
     pool.query("SELECT canonical_name FROM skills ORDER BY canonical_name"),
   ]);
-  return c.json({
+  return {
     roles: rolesRes.rows.map((r) => r.role_name),
     locations: locRes.rows.map((r) => r.location),
     sources: srcRes.rows.map((r) => r.source),
     all_skills: skillsRes.rows.map((r) => r.canonical_name),
     target_cities: ["Coimbatore", "Chennai", "Bengaluru"],
     target_roles: ["Data Analyst", "Business Intelligence Analyst", "Python Developer"],
-  });
+  };
+}
+
+// 2. Filters
+app.get("/api/filters", async (c) => {
+  return c.json(await getFiltersData());
 });
 
 // 3. KPIs
@@ -526,14 +530,13 @@ app.get("/api/kpis", async (c) => {
   return c.json({ ...data, query_latency_ms: Date.now() - t0 });
 });
 
-// 4. Market Trends
-app.get("/api/market-trends", async (c) => {
+async function getMarketTrendsData(
+  role?: string | null,
+  location?: string | null,
+  source?: string | null,
+  topSkills = 12
+) {
   const t0 = Date.now();
-  const role = c.req.query("role");
-  const location = c.req.query("location");
-  const source = c.req.query("source");
-  const topSkills = Math.min(25, Math.max(1, toInt(c.req.query("top_skills"), 12)));
-
   const roleOnlyWhere = (() => {
     const r = sanitizeText(role, 80);
     if (r && r !== "All" && r !== "All Roles") {
@@ -613,7 +616,7 @@ app.get("/api/market-trends", async (c) => {
     ),
   ]);
 
-  return c.json({
+  return {
     latency_ms: Date.now() - t0,
     skills_demand: skillsDemand,
     industry_distribution: indRes.rows.map((r) => ({
@@ -639,6 +642,45 @@ app.get("/api/market-trends", async (c) => {
       open_roles: toInt(r.open_roles),
       avg_offered_salary_lpa: toNullableFloat(r.avg_offered_salary_lpa),
     })),
+  };
+}
+
+// 4. Market Trends
+app.get("/api/market-trends", async (c) => {
+  const topSkills = Math.min(25, Math.max(1, toInt(c.req.query("top_skills"), 12)));
+  return c.json(
+    await getMarketTrendsData(
+      c.req.query("role"),
+      c.req.query("location"),
+      c.req.query("source"),
+      topSkills
+    )
+  );
+});
+
+// 4.1 Consolidated Single-Trip Bootstrap
+app.get("/api/bootstrap", async (c) => {
+  const t0 = Date.now();
+  const role = c.req.query("role");
+  const location = c.req.query("location");
+  const source = c.req.query("source");
+  const [filters, kpisRaw, trends] = await Promise.all([
+    getFiltersData(),
+    getKpis(role, location, source),
+    getMarketTrendsData(role, location, source, 12),
+  ]);
+  const totalMs = Date.now() - t0;
+  return c.json({
+    health: {
+      status: "ok",
+      service: "Meylo Career Intelligence",
+      database_engine: "Neon Lakebase Postgres",
+      neon_connected: true,
+    },
+    filters,
+    kpis: { ...kpisRaw, query_latency_ms: totalMs },
+    trends,
+    bootstrap_latency_ms: totalMs,
   });
 });
 

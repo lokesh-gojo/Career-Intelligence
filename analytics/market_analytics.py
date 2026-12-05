@@ -9,6 +9,9 @@ if PROJECT_ROOT not in sys.path:
 import pandas as pd
 import numpy as np
 import math
+import time
+import threading
+import copy
 from decimal import Decimal
 from typing import Dict, Any, Optional, List
 from database.db_manager import DatabaseManager
@@ -46,6 +49,32 @@ class MarketAnalytics:
         self._cached_locations = None
         self._cached_skills = None
         self._cached_sources = None
+        self._ttl_cache: Dict[Any, Any] = {}
+        self._cache_lock = threading.Lock()
+        self._cache_ttl = 120.0
+
+    def _cached_get(self, key: Any, loader):
+        now = time.time()
+        with self._cache_lock:
+            entry = self._ttl_cache.get(key)
+            if entry and (now - entry[0]) < self._cache_ttl:
+                val = entry[1]
+                return val.copy() if isinstance(val, pd.DataFrame) else copy.deepcopy(val)
+        fresh = loader()
+        with self._cache_lock:
+            if len(self._ttl_cache) > 128:
+                self._ttl_cache.clear()
+            stored = fresh.copy() if isinstance(fresh, pd.DataFrame) else copy.deepcopy(fresh)
+            self._ttl_cache[key] = (time.time(), stored)
+        return fresh
+
+    def invalidate_cache(self):
+        self._cached_roles = None
+        self._cached_locations = None
+        self._cached_skills = None
+        self._cached_sources = None
+        with self._cache_lock:
+            self._ttl_cache.clear()
 
     def get_role_list(self) -> List[str]:
         """Returns sorted list of all benchmark roles."""
@@ -77,6 +106,10 @@ class MarketAnalytics:
 
     def get_filtered_kpis(self, role: Optional[str] = None, location: Optional[str] = None, source: Optional[str] = None) -> Dict[str, Any]:
         """Calculates dynamic KPIs based on active filters including data source."""
+        cache_key = ("kpis", role or "", location or "", source or "")
+        return self._cached_get(cache_key, lambda: self._fetch_filtered_kpis(role, location, source))
+
+    def _fetch_filtered_kpis(self, role: Optional[str] = None, location: Optional[str] = None, source: Optional[str] = None) -> Dict[str, Any]:
         query = """
         SELECT 
             COUNT(j.job_id) AS total_jobs,
@@ -121,6 +154,10 @@ class MarketAnalytics:
         (postings with skill / total postings in filter) * 100
         Includes the exact sample denominator so users see e.g. '18 of 30 openings (60%)'.
         """
+        cache_key = ("skill_demand", role or "", location or "", source or "", top_n)
+        return self._cached_get(cache_key, lambda: self._fetch_skill_demand(role, location, source, top_n))
+
+    def _fetch_skill_demand(self, role: Optional[str] = None, location: Optional[str] = None, source: Optional[str] = None, top_n: int = 12) -> pd.DataFrame:
         count_query = """
         SELECT COUNT(j.job_id) AS slice_total
         FROM job_postings j
@@ -232,6 +269,9 @@ class MarketAnalytics:
 
     def get_industry_distribution(self, role: Optional[str] = None) -> pd.DataFrame:
         """Returns opportunities distribution by industry sector."""
+        return self._cached_get(("industry", role or ""), lambda: self._fetch_industry_distribution(role))
+
+    def _fetch_industry_distribution(self, role: Optional[str] = None) -> pd.DataFrame:
         query = """
         SELECT 
             c.industry,
@@ -251,6 +291,9 @@ class MarketAnalytics:
 
     def get_location_distribution(self, role: Optional[str] = None) -> pd.DataFrame:
         """Returns geographic demand across Indian tech hubs."""
+        return self._cached_get(("location", role or ""), lambda: self._fetch_location_distribution(role))
+
+    def _fetch_location_distribution(self, role: Optional[str] = None) -> pd.DataFrame:
         query = """
         SELECT 
             j.location,
@@ -269,6 +312,9 @@ class MarketAnalytics:
 
     def get_top_hiring_companies(self, role: Optional[str] = None, top_n: int = 10) -> pd.DataFrame:
         """Returns top employers by active openings."""
+        return self._cached_get(("companies", role or "", top_n), lambda: self._fetch_top_hiring_companies(role, top_n))
+
+    def _fetch_top_hiring_companies(self, role: Optional[str] = None, top_n: int = 10) -> pd.DataFrame:
         query = """
         SELECT 
             c.name as company_name,
@@ -290,6 +336,9 @@ class MarketAnalytics:
 
     def get_salary_distribution(self, role: Optional[str] = None) -> pd.DataFrame:
         """Returns salary metrics across experience levels."""
+        return self._cached_get(("salary", role or ""), lambda: self._fetch_salary_distribution(role))
+
+    def _fetch_salary_distribution(self, role: Optional[str] = None) -> pd.DataFrame:
         query = """
         SELECT 
             CASE 

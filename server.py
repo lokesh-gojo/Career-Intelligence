@@ -8,6 +8,7 @@ if PROJECT_ROOT not in sys.path:
 
 import time
 import json
+import threading
 from datetime import datetime
 from typing import List, Optional
 import pandas as pd
@@ -106,6 +107,27 @@ class EmployerJobSubmission(BaseModel):
     required_skills: str # Comma-separated
     preferred_skills: Optional[str] = "Python, DAX"
     job_description: Optional[str] = None
+
+def _warmup_caches():
+    try:
+        analytics.get_role_list()
+        analytics.get_location_list()
+        analytics.get_source_list()
+        analytics.get_all_skills_list()
+        analytics.get_filtered_kpis()
+        analytics.get_skill_demand(top_n=12)
+        analytics.get_industry_distribution()
+        analytics.get_location_distribution()
+        analytics.get_top_hiring_companies(top_n=10)
+        analytics.get_salary_distribution()
+        engine._warm_learning_tasks()
+        engine._warm_all_role_benchmarks()
+    except Exception:
+        pass
+
+@app.on_event("startup")
+def on_startup_warm():
+    threading.Thread(target=_warmup_caches, daemon=True).start()
 
 # 1. Root Webpage & Health Endpoint for Render
 @app.get("/health")
@@ -306,7 +328,7 @@ def get_kpis(
     kpi_data["query_latency_ms"] = latency_ms
     return kpi_data
 
-# 4. Market Trends API
+# 4. Market Trends API (TTL Cached)
 @app.get("/api/market-trends")
 def get_market_trends(
     role: Optional[str] = None,
@@ -334,6 +356,27 @@ def get_market_trends(
         "location_distribution": df_clean(location_df),
         "salary_distribution": df_clean(salary_df),
         "top_companies": df_clean(companies_df)
+    }
+
+# 4.1 Consolidated Single-Trip Bootstrap API (Reduces Initial Sync Latency)
+@app.get("/api/bootstrap")
+def get_bootstrap_payload(
+    role: Optional[str] = None,
+    location: Optional[str] = None,
+    source: Optional[str] = None
+):
+    t0 = time.time()
+    filters_data = get_filters()
+    kpis_data = dict(analytics.get_filtered_kpis(role=role, location=location, source=source))
+    trends_data = get_market_trends(role=role, location=location, source=source, top_skills=12)
+    total_ms = round((time.time() - t0) * 1000, 2)
+    kpis_data["query_latency_ms"] = total_ms
+    return {
+        "health": health_check(),
+        "filters": filters_data,
+        "kpis": kpis_data,
+        "trends": trends_data,
+        "bootstrap_latency_ms": total_ms
     }
 
 # 5. Skill Gap Diagnostic & Prescriptive Roadmap API
@@ -524,9 +567,8 @@ def submit_employer_job(sub: EmployerJobSubmission):
                     original_phrase = excluded.original_phrase
             """, (new_job_id, s_id, p_skill))
 
-    # Refresh cached filter options
-    analytics._cached_locations = None
-    analytics._cached_sources = None
+    # Refresh cached analytics & filter options
+    analytics.invalidate_cache()
 
     return {
         "status": "SUCCESS",
@@ -583,8 +625,7 @@ def sync_realtime_jobs(background_tasks: BackgroundTasks):
     dataset_csv = fetcher.build_real_dataset()
     loader = PipelineLoader(db_manager=db, raw_csv_path=dataset_csv)
     res = loader.run_pipeline()
-    analytics._cached_locations = None
-    analytics._cached_sources = None
+    analytics.invalidate_cache()
     return {
         "status": "SUCCESS",
         "message": f"Successfully fetched and ingested live job postings from real-time APIs!",
@@ -610,8 +651,7 @@ def sync_internshala():
             w.writerows(jobs)
         loader = PipelineLoader(db_manager=db, raw_csv_path=out_csv)
         res = loader.run_pipeline()
-        analytics._cached_locations = None
-        analytics._cached_sources = None
+        analytics.invalidate_cache()
         return {
             "status": "SUCCESS",
             "portal": "Internshala Startup Jobs",
@@ -639,8 +679,7 @@ def sync_naukri():
             w.writerows(jobs)
         loader = PipelineLoader(db_manager=db, raw_csv_path=out_csv)
         res = loader.run_pipeline()
-        analytics._cached_locations = None
-        analytics._cached_sources = None
+        analytics.invalidate_cache()
         return {
             "status": "SUCCESS",
             "portal": "Official Company ATS Portals (Live)",
